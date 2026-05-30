@@ -1,0 +1,86 @@
+{
+  "folder": ".claude/skills",
+  "count": 16,
+  "skills": [
+    {
+      "name": "product-management-expert",
+      "folder": ".claude/skills/product-management-expert",
+      "agent": "product-manager"
+    },
+    {
+      "name": "system-architecture-expert",
+      "folder": ".claude/skills/system-architecture-expert",
+      "agent": "system-architect"
+    },
+    {
+      "name": "frontend-ui-expert",
+      "folder": ".claude/skills/frontend-ui-expert",
+      "agent": "frontend-ui-engineer"
+    },
+    {
+      "name": "backend-api-expert",
+      "folder": ".claude/skills/backend-api-expert",
+      "agent": "backend-api-engineer"
+    },
+    {
+      "name": "database-prisma-expert",
+      "folder": ".claude/skills/database-prisma-expert",
+      "agent": "database-prisma-engineer"
+    },
+    {
+      "name": "ai-integration-expert",
+      "folder": ".claude/skills/ai-integration-expert",
+      "agent": "ai-integration-engineer"
+    },
+    {
+      "name": "auth-security-expert",
+      "folder": ".claude/skills/auth-security-expert",
+      "agent": "auth-security-engineer"
+    },
+    {
+      "name": "analytics-data-expert",
+      "folder": ".claude/skills/analytics-data-expert",
+      "agent": "analytics-data-engineer"
+    },
+    {
+      "name": "qa-testing-expert",
+      "folder": ".claude/skills/qa-testing-expert",
+      "agent": "qa-test-engineer"
+    },
+    {
+      "name": "devops-release-expert",
+      "folder": ".claude/skills/devops-release-expert",
+      "agent": "devops-release-engineer"
+    },
+    {
+      "name": "documentation-github-expert",
+      "folder": ".claude/skills/documentation-github-expert",
+      "agent": "documentation-github-engineer"
+    },
+    {
+      "name": "accessibility-ux-expert",
+      "folder": ".claude/skills/accessibility-ux-expert",
+      "agent": "accessibility-ux-auditor"
+    },
+    {
+      "name": "performance-expert",
+      "folder": ".claude/skills/performance-expert",
+      "agent": "performance-engineer"
+    },
+    {
+      "name": "prompt-engineering-expert",
+      "folder": ".claude/skills/prompt-engineering-expert",
+      "agent": "prompt-engineer"
+    },
+    {
+      "name": "code-review-expert",
+      "folder": ".claude/skills/code-review-expert",
+      "agent": "code-reviewer"
+    },
+    {
+      "name": "ollama-local-ai-expert",
+      "folder": ".claude/skills/ollama-local-ai-expert",
+      "agent": "local-ai-ollama-specialist"
+    }
+  ]
+}

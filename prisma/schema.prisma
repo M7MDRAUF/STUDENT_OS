@@ -1,0 +1,317 @@
+// StudentOS AI - Prisma Schema (SQLite)
+// SQLite adaptations vs the PRD draft:
+//   - String[] -> String (JSON-encoded, helper in lib/utils)
+//   - Decimal stored as String (Prisma SQLite supports Decimal via string repr)
+//   - enums -> String + Zod-validated at application boundary
+// All other relationships, indexes, and constraints preserved.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// --- Auth.js models ---
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  settings     UserSettings?
+  accounts     Account[]
+  sessions     Session[]
+  tasks        Task[]
+  notes        StudyNote[]
+  flashcards   Flashcard[]
+  quizzes      Quiz[]
+  quizAttempts QuizAttempt[]
+  habits       Habit[]
+  habitLogs    HabitLog[]
+  transactions Transaction[]
+  budgets      Budget[]
+  aiPlans      AiPlan[]
+  aiReports    AiReport[]
+  aiUsageLogs  AiUsageLog[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// --- App settings ---
+
+model UserSettings {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  aiProvider         String   @default("OLLAMA") // OPENAI | OLLAMA | DISABLED
+  openaiModel        String   @default("gpt-4o-mini")
+  ollamaBaseUrl      String   @default("http://localhost:11434")
+  ollamaModel        String   @default("llama3.1")
+  dailyPlanningStart String   @default("09:00")
+  dailyPlanningEnd   String   @default("18:00")
+  breakEveryMinutes  Int      @default(90)
+  theme              String   @default("system")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// --- Productivity ---
+
+model Task {
+  id               String    @id @default(cuid())
+  userId           String
+  title            String
+  description      String?
+  status           String    @default("TODO") // TODO | IN_PROGRESS | DONE | ARCHIVED
+  priority         String    @default("MEDIUM") // LOW | MEDIUM | HIGH | URGENT
+  dueDate          DateTime?
+  estimatedMinutes Int?
+  actualMinutes    Int?
+  course           String?
+  tags             String    @default("[]") // JSON array
+  energyLevel      String    @default("MEDIUM") // LOW | MEDIUM | HIGH
+  completedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([userId, dueDate])
+}
+
+model StudyNote {
+  id              String   @id @default(cuid())
+  userId          String
+  title           String
+  course          String?
+  contentMarkdown String
+  summary         String?
+  tags            String   @default("[]")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  flashcards Flashcard[]
+  quizzes    Quiz[]
+
+  @@index([userId, course])
+}
+
+model Flashcard {
+  id             String    @id @default(cuid())
+  userId         String
+  noteId         String?
+  front          String
+  back           String
+  difficulty     Int       @default(0)
+  lastReviewedAt DateTime?
+  nextReviewAt   DateTime?
+  reviewCount    Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  note StudyNote? @relation(fields: [noteId], references: [id], onDelete: SetNull)
+
+  @@index([userId, nextReviewAt])
+}
+
+model Quiz {
+  id        String   @id @default(cuid())
+  userId    String
+  noteId    String?
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  note      StudyNote?     @relation(fields: [noteId], references: [id], onDelete: SetNull)
+  questions QuizQuestion[]
+  attempts  QuizAttempt[]
+}
+
+model QuizQuestion {
+  id            String   @id @default(cuid())
+  quizId        String
+  type          String // multiple_choice | true_false | short_answer
+  prompt        String
+  options       String   @default("[]") // JSON array
+  correctAnswer String
+  explanation   String?
+  orderIndex    Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+model QuizAttempt {
+  id        String   @id @default(cuid())
+  quizId    String
+  userId    String
+  score     Int
+  answers   String // JSON
+  createdAt DateTime @default(now())
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Habit {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  frequency   String   @default("DAILY")
+  targetCount Int      @default(1)
+  color       String?
+  icon        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logs HabitLog[]
+}
+
+model HabitLog {
+  id        String   @id @default(cuid())
+  habitId   String
+  userId    String
+  date      DateTime // store as midnight UTC of the day
+  count     Int      @default(1)
+  completed Boolean  @default(true)
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, date])
+  @@index([userId, date])
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String // INCOME | EXPENSE
+  amount      Decimal
+  category    String
+  description String?
+  date        DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@index([userId, category])
+}
+
+model Budget {
+  id           String   @id @default(cuid())
+  userId       String
+  category     String
+  monthlyLimit Decimal
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category])
+}
+
+// --- AI logs ---
+
+model AiPlan {
+  id        String   @id @default(cuid())
+  userId    String
+  provider  String
+  model     String
+  date      DateTime
+  input     String // JSON
+  output    String // JSON
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
+model AiReport {
+  id        String   @id @default(cuid())
+  userId    String
+  provider  String
+  model     String
+  weekStart DateTime
+  weekEnd   DateTime
+  input     String // JSON
+  output    String // JSON
+  markdown  String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, weekStart])
+}
+
+model AiUsageLog {
+  id               String   @id @default(cuid())
+  userId           String
+  provider         String
+  model            String
+  feature          String
+  promptTokens     Int?
+  completionTokens Int?
+  durationMs       Int?
+  success          Boolean
+  error            String?
+  createdAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}

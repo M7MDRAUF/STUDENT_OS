@@ -81,9 +81,7 @@ export function TasksClient({ initialTasks }: { initialTasks: Task[] }) {
 
   async function handleToggle(t: Task, checked: boolean) {
     setTasks((prev) =>
-      prev.map((x) =>
-        x.id === t.id ? { ...x, status: checked ? "DONE" : "TODO" } : x,
-      ),
+      prev.map((x) => (x.id === t.id ? { ...x, status: checked ? "DONE" : "TODO" } : x)),
     );
     try {
       await toggleTaskCompleteAction(t.id, checked);
@@ -199,7 +197,9 @@ export function TasksClient({ initialTasks }: { initialTasks: Task[] }) {
                       >
                         {t.title}
                       </span>
-                      <Badge variant={PRIORITY_VARIANT[t.priority] ?? "default"}>{t.priority}</Badge>
+                      <Badge variant={PRIORITY_VARIANT[t.priority] ?? "default"}>
+                        {t.priority}
+                      </Badge>
                       {t.course && <Badge variant="outline">{t.course}</Badge>}
                       {overdue && (
                         <Badge variant="destructive" className="gap-1">
@@ -307,7 +307,13 @@ function TaskFormDialog({
       <form onSubmit={onSubmit} className="space-y-3">
         <div className="space-y-2">
           <Label htmlFor="title">Title</Label>
-          <Input id="title" name="title" defaultValue={initial?.title ?? ""} required maxLength={120} />
+          <Input
+            id="title"
+            name="title"
+            defaultValue={initial?.title ?? ""}
+            required
+            maxLength={120}
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="description">Description</Label>

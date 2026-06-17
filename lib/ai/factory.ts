@@ -8,7 +8,7 @@ export async function createAiClientForUser(userId: string): Promise<AiProviderC
   const settings = await prisma.userSettings.findUnique({ where: { userId } });
   const provider = settings?.aiProvider ?? "DISABLED";
   if (provider === "OPENAI") {
-    return createOpenAiProvider(settings?.openaiModel ?? "gpt-4o-mini");
+    return createOpenAiProvider(settings?.openaiModel ?? "gpt-4o-mini", settings?.openaiApiKey);
   }
   if (provider === "OLLAMA") {
     return createOllamaProvider(

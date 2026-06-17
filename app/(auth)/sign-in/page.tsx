@@ -18,6 +18,16 @@ function SubmitButton() {
 
 export default function SignInPage() {
   const [state, formAction] = useFormState(signInAction, null as { error?: string } | null);
+
+  const fillDemo = () => {
+    const emailInput = document.getElementById("email") as HTMLInputElement;
+    const passwordInput = document.getElementById("password") as HTMLInputElement;
+    if (emailInput && passwordInput) {
+      emailInput.value = "demo@studentos.ai";
+      passwordInput.value = "password123";
+    }
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -27,15 +37,19 @@ export default function SignInPage() {
       <CardContent>
         <form action={formAction} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              defaultValue="demo@studentos.ai"
-            />
+            <div className="flex items-center justify-between">
+              <Label htmlFor="email">Email</Label>
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                onClick={fillDemo}
+                className="h-auto p-0 text-xs font-normal text-muted-foreground hover:text-primary"
+              >
+                Use demo credentials
+              </Button>
+            </div>
+            <Input id="email" name="email" type="email" autoComplete="email" required />
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">Password</Label>
@@ -45,7 +59,6 @@ export default function SignInPage() {
               type="password"
               autoComplete="current-password"
               required
-              defaultValue="password123"
             />
           </div>
           {state?.error && (

@@ -31,8 +31,16 @@ import { formatCurrency } from "@/lib/utils";
 import type { AnalyticsData } from "./actions";
 
 const CATEGORY_COLORS = [
-  "#6366f1", "#8b5cf6", "#ec4899", "#f43f5e", "#f97316",
-  "#eab308", "#22c55e", "#14b8a6", "#3b82f6", "#a855f7",
+  "#6366f1",
+  "#8b5cf6",
+  "#ec4899",
+  "#f43f5e",
+  "#f97316",
+  "#eab308",
+  "#22c55e",
+  "#14b8a6",
+  "#3b82f6",
+  "#a855f7",
 ];
 
 function StatCard({
@@ -153,7 +161,12 @@ export function AnalyticsClient({ data }: { data: AnalyticsData }) {
                     <Tooltip />
                     <Legend />
                     <Bar dataKey="created" name="Created" fill="#6366f1" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="completed" name="Completed" fill="#22c55e" radius={[4, 4, 0, 0]} />
+                    <Bar
+                      dataKey="completed"
+                      name="Completed"
+                      fill="#22c55e"
+                      radius={[4, 4, 0, 0]}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -189,7 +202,7 @@ export function AnalyticsClient({ data }: { data: AnalyticsData }) {
                 <Card key={h.id}>
                   <CardContent className="p-4">
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="font-medium text-sm truncate mr-2">{h.name}</span>
+                      <span className="mr-2 truncate text-sm font-medium">{h.name}</span>
                       <Badge variant="outline" className="shrink-0">
                         🔥 {h.streak}d
                       </Badge>
@@ -252,7 +265,12 @@ export function AnalyticsClient({ data }: { data: AnalyticsData }) {
                         <BarChart data={data.byCategory} layout="vertical">
                           <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                           <XAxis type="number" tick={{ fontSize: 11 }} />
-                          <YAxis dataKey="category" type="category" tick={{ fontSize: 11 }} width={90} />
+                          <YAxis
+                            dataKey="category"
+                            type="category"
+                            tick={{ fontSize: 11 }}
+                            width={90}
+                          />
                           <Tooltip formatter={(v: number) => formatCurrency(v)} />
                           <Bar dataKey="expense" radius={[0, 4, 4, 0]}>
                             {data.byCategory.map((_, i) => (

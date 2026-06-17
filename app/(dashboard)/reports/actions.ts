@@ -7,30 +7,55 @@ import { createAiClientForUser, logAiUsage } from "@/lib/ai/factory";
 import { generateValidatedJson } from "@/lib/ai/json";
 import { WeeklyReportOutputSchema, type WeeklyReportOutput } from "@/lib/ai/schemas";
 import { WEEKLY_REPORT_SYSTEM, weeklyReportUserPrompt } from "@/lib/ai/prompts";
-import { AiUnavailableError } from "@/lib/ai/types";
+import { AiUnavailableError, type AiProviderClient } from "@/lib/ai/types";
+
+import { z } from "zod";
+import { startOfDay } from "@/lib/utils";
+import { rateLimit } from "@/lib/rate-limit";
 
 export type ActionResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: { code: string; message: string } };
 
-function startOfDay(d: Date): Date {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x;
-}
-
 export async function generateWeeklyReportAction(
   weekStart?: string,
-): Promise<ActionResult<{ reportId: string; weekStart: string; weekEnd: string; report: WeeklyReportOutput }>> {
+): Promise<
+  ActionResult<{ reportId: string; weekStart: string; weekEnd: string; report: WeeklyReportOutput }>
+> {
   const userId = await requireUserId();
-  const end = weekStart ? startOfDay(new Date(weekStart)) : startOfDay(new Date());
-  if (weekStart) end.setDate(end.getDate() + 7);
+  const limiter = rateLimit(`ai:${userId}`, { limit: 15, windowMs: 60000 });
+  if (!limiter.success) {
+    return {
+      ok: false,
+      error: { code: "RATE_LIMIT", message: "Too many requests. Please try again later." },
+    };
+  }
+
+  let parsedDate: Date;
+  if (weekStart) {
+    const parsed = z.string().safeParse(weekStart);
+    if (!parsed.success) {
+      return { ok: false, error: { code: "INVALID_INPUT", message: "Invalid date format." } };
+    }
+    parsedDate = new Date(parsed.data);
+    if (isNaN(parsedDate.getTime())) {
+      return { ok: false, error: { code: "INVALID_INPUT", message: "Invalid date value." } };
+    }
+  } else {
+    parsedDate = new Date();
+  }
+
+  const end = startOfDay(parsedDate);
+  if (weekStart) end.setDate(end.getDate() + 6);
   const start = new Date(end);
-  start.setDate(start.getDate() - 7);
+  start.setDate(start.getDate() - 6);
+  // Exclusive upper bound for range queries so the `end` day is included.
+  const queryEnd = new Date(end);
+  queryEnd.setDate(queryEnd.getDate() + 1);
 
   const [completedTasks, openTasks, habitLogs, transactions] = await Promise.all([
     prisma.task.findMany({
-      where: { userId, status: "DONE", completedAt: { gte: start, lt: end } },
+      where: { userId, status: "DONE", completedAt: { gte: start, lt: queryEnd } },
       select: {
         id: true,
         title: true,
@@ -45,11 +70,11 @@ export async function generateWeeklyReportAction(
       where: { userId, status: { in: ["TODO", "IN_PROGRESS"] } },
     }),
     prisma.habitLog.findMany({
-      where: { userId, date: { gte: start, lt: end } },
+      where: { userId, date: { gte: start, lt: queryEnd } },
       include: { habit: { select: { name: true } } },
     }),
     prisma.transaction.findMany({
-      where: { userId, date: { gte: start, lt: end } },
+      where: { userId, date: { gte: start, lt: queryEnd } },
       select: { type: true, amount: true, category: true },
     }),
   ]);
@@ -73,7 +98,8 @@ export async function generateWeeklyReportAction(
       const amt = Number(t.amount);
       if (t.type === "INCOME") acc.income += amt;
       else acc.expense += amt;
-      acc.byCategory[t.category] = (acc.byCategory[t.category] ?? 0) + (t.type === "EXPENSE" ? amt : 0);
+      acc.byCategory[t.category] =
+        (acc.byCategory[t.category] ?? 0) + (t.type === "EXPENSE" ? amt : 0);
       return acc;
     },
     { income: 0, expense: 0, byCategory: {} as Record<string, number> },
@@ -97,9 +123,10 @@ export async function generateWeeklyReportAction(
     finance,
   };
 
-  const client = await createAiClientForUser(userId);
   const t0 = Date.now();
+  let client: AiProviderClient | null = null;
   try {
+    client = await createAiClientForUser(userId);
     const { data, usage } = await generateValidatedJson(client, WeeklyReportOutputSchema, {
       system: WEEKLY_REPORT_SYSTEM,
       prompt: weeklyReportUserPrompt({ dataJson: JSON.stringify(dataPayload, null, 2) }),
@@ -155,8 +182,8 @@ export async function generateWeeklyReportAction(
     const message = err instanceof Error ? err.message : String(err);
     await logAiUsage({
       userId,
-      provider: client.name,
-      model: client.model,
+      provider: client?.name ?? "unknown",
+      model: client?.model ?? "unknown",
       feature: "weekly_report",
       durationMs: Date.now() - t0,
       success: false,

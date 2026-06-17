@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/auth";
-import { TaskCreateSchema, TaskUpdateSchema } from "@/lib/validations";
+import { TaskCreateSchema, TaskUpdateSchema, IdSchema } from "@/lib/validations";
 import { parseTags, stringifyTags } from "@/lib/utils";
 
 export async function listTasksAction(filters?: {
@@ -16,8 +16,7 @@ export async function listTasksAction(filters?: {
   if (filters?.status && filters.status !== "ALL") where.status = filters.status;
   if (filters?.priority && filters.priority !== "ALL") where.priority = filters.priority;
   if (filters?.course) where.course = filters.course;
-  if (filters?.search)
-    where.title = { contains: filters.search }; // SQLite is case-insensitive by default for ASCII
+  if (filters?.search) where.title = { contains: filters.search }; // SQLite is case-insensitive by default for ASCII
   const rows = await prisma.task.findMany({
     where,
     orderBy: [{ status: "asc" }, { dueDate: "asc" }, { createdAt: "desc" }],
@@ -49,6 +48,7 @@ export async function createTaskAction(input: unknown) {
 }
 
 export async function updateTaskAction(id: string, input: unknown) {
+  IdSchema.parse(id);
   const userId = await requireUserId();
   const data = TaskUpdateSchema.parse(input);
   // Ownership check via updateMany with userId
@@ -60,7 +60,9 @@ export async function updateTaskAction(id: string, input: unknown) {
       ...(data.status !== undefined && { status: data.status }),
       ...(data.priority !== undefined && { priority: data.priority }),
       ...(data.dueDate !== undefined && { dueDate: data.dueDate ?? null }),
-      ...(data.estimatedMinutes !== undefined && { estimatedMinutes: data.estimatedMinutes ?? null }),
+      ...(data.estimatedMinutes !== undefined && {
+        estimatedMinutes: data.estimatedMinutes ?? null,
+      }),
       ...(data.course !== undefined && { course: data.course || null }),
       ...(data.tags !== undefined && { tags: stringifyTags(data.tags) }),
       ...(data.energyLevel !== undefined && { energyLevel: data.energyLevel }),
@@ -72,20 +74,24 @@ export async function updateTaskAction(id: string, input: unknown) {
 }
 
 export async function deleteTaskAction(id: string) {
+  IdSchema.parse(id);
   const userId = await requireUserId();
-  await prisma.task.deleteMany({ where: { id, userId } });
+  const result = await prisma.task.deleteMany({ where: { id, userId } });
+  if (result.count === 0) throw new Error("NOT_FOUND");
   revalidatePath("/tasks");
   revalidatePath("/dashboard");
 }
 
 export async function toggleTaskCompleteAction(id: string, completed: boolean) {
+  IdSchema.parse(id);
   const userId = await requireUserId();
-  await prisma.task.updateMany({
+  const result = await prisma.task.updateMany({
     where: { id, userId },
     data: completed
       ? { status: "DONE", completedAt: new Date() }
       : { status: "TODO", completedAt: null },
   });
+  if (result.count === 0) throw new Error("NOT_FOUND");
   revalidatePath("/tasks");
   revalidatePath("/dashboard");
 }

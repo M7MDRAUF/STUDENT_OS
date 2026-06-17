@@ -7,14 +7,8 @@ import {
   endOfMonth,
   parseTags,
   clamp,
+  toNum,
 } from "@/lib/utils";
-
-function toNum(v: unknown): number {
-  if (v === null || v === undefined) return 0;
-  if (typeof v === "number") return v;
-  if (typeof v === "string") return parseFloat(v) || 0;
-  return parseFloat((v as { toString(): string }).toString()) || 0;
-}
 
 /**
  * Productivity score 0-100.
@@ -24,49 +18,89 @@ function toNum(v: unknown): number {
  *   habit completion      25%  (avg over last N days)
  *   study time            15%  (estimatedMinutes of done tasks, cap 120 min/day)
  */
-export async function computeProductivityScore(userId: string, days = 7): Promise<number> {
+export async function computeProductivityScore(
+  userId: string,
+  days = 7,
+  preloaded?: { habits?: Array<{ id: string }> },
+): Promise<number> {
   const since = startOfDay(new Date());
   since.setDate(since.getDate() - (days - 1));
 
-  const [doneTasks, dueTasksInWindow, habits, habitLogs] = await Promise.all([
+  const [doneTasks, dueTasksInWindow, habits, habitLogs, budgets, transactions] = await Promise.all([
     prisma.task.findMany({
       where: { userId, status: "DONE", completedAt: { gte: since } },
       select: { completedAt: true, dueDate: true, estimatedMinutes: true },
     }),
     prisma.task.findMany({
-      where: { userId, dueDate: { gte: since }, status: "DONE" },
-      select: { completedAt: true, dueDate: true },
+      where: { userId, dueDate: { gte: since } },
+      select: { status: true, completedAt: true, dueDate: true },
     }),
-    prisma.habit.findMany({ where: { userId }, select: { id: true } }),
+    preloaded?.habits
+      ? Promise.resolve(preloaded.habits)
+      : prisma.habit.findMany({ where: { userId }, select: { id: true } }),
     prisma.habitLog.findMany({
       where: { userId, date: { gte: since }, completed: true },
       select: { habitId: true, date: true },
     }),
+    prisma.budget.findMany({ where: { userId } }),
+    prisma.transaction.findMany({
+      where: { userId, date: { gte: startOfMonth(new Date()) }, type: "EXPENSE" },
+      select: { amount: true, category: true },
+    }),
   ]);
 
-  // Tasks completed (40%)
+  // 1. Tasks completed & volume (20% of score)
   const tasksPerDay = doneTasks.length / days;
-  const tasksScore = clamp(tasksPerDay / 5, 0, 1) * 40;
+  const volumeScore = clamp(tasksPerDay / 5, 0, 1) * 20;
 
-  // On-time rate (20%)
+  // 2. On-time rate (20% of score)
   let onTime = 0;
+  const nowTime = Date.now();
   for (const t of dueTasksInWindow) {
-    if (t.completedAt && t.dueDate && t.completedAt <= t.dueDate) onTime++;
+    if (t.status === "DONE" && t.completedAt && t.dueDate && t.completedAt <= t.dueDate) {
+      onTime++;
+    } else if (t.status !== "DONE" && t.dueDate && t.dueDate.getTime() > nowTime) {
+      onTime++;
+    }
   }
   const onTimeRate = dueTasksInWindow.length ? onTime / dueTasksInWindow.length : 1;
   const onTimeScore = onTimeRate * 20;
 
-  // Habit completion (25%)
+  const tasksScore = volumeScore + onTimeScore;
+
+  // 3. Habit completion (25% of score)
   const possible = habits.length * days;
   const habitRate = possible ? habitLogs.length / possible : 0;
   const habitScore = clamp(habitRate, 0, 1) * 25;
 
-  // Study time (15%): avg estimatedMinutes per day, cap 120
+  // 4. Study time (20% of score): avg estimatedMinutes per day, cap 120
   const totalMinutes = doneTasks.reduce((s, t) => s + (t.estimatedMinutes ?? 0), 0);
   const avgMinutesPerDay = totalMinutes / days;
-  const studyScore = clamp(avgMinutesPerDay / 120, 0, 1) * 15;
+  const studyScore = clamp(avgMinutesPerDay / 120, 0, 1) * 20;
 
-  return Math.round(tasksScore + onTimeScore + habitScore + studyScore);
+  // 5. Finance Health (15% of score)
+  let financeScore = 15; // default to 100% if no budgets configured
+  if (budgets.length > 0) {
+    const categorySpent: Record<string, number> = {};
+    for (const t of transactions) {
+      categorySpent[t.category] = (categorySpent[t.category] ?? 0) + toNum(t.amount);
+    }
+    let budgetScoreSum = 0;
+    for (const b of budgets) {
+      const limit = toNum(b.monthlyLimit);
+      const spent = categorySpent[b.category] ?? 0;
+      if (limit > 0) {
+        const pct = spent / limit;
+        const score = pct <= 1 ? 100 : Math.max(0, 100 - (pct - 1) * 100);
+        budgetScoreSum += score;
+      } else {
+        budgetScoreSum += 100;
+      }
+    }
+    financeScore = (budgetScoreSum / budgets.length / 100) * 15;
+  }
+
+  return Math.round(tasksScore + habitScore + studyScore + financeScore);
 }
 
 export interface DashboardData {
@@ -95,27 +129,14 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
   const weekStart = startOfWeek();
   const weekEnd = endOfWeek();
 
-  const [
-    todays,
-    overdue,
-    habits,
-    todaysLogs,
-    notes,
-    monthTxs,
-    productivity,
-    latestPlan,
-  ] = await Promise.all([
+  const [todaysRaw, overdue, habits, todaysLogs, notes, monthTxs, latestPlan] = await Promise.all([
     prisma.task.findMany({
       where: {
         userId,
         status: { in: ["TODO", "IN_PROGRESS"] },
-        OR: [
-          { dueDate: { gte: todayStart, lt: tomorrow } },
-          { dueDate: null },
-        ],
+        dueDate: { gte: todayStart, lt: tomorrow },
       },
-      orderBy: [{ priority: "desc" }, { dueDate: "asc" }],
-      take: 10,
+      take: 30,
       select: {
         id: true,
         title: true,
@@ -154,12 +175,33 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
       where: { userId, date: { gte: monthStart, lte: monthEnd } },
       select: { type: true, amount: true },
     }),
-    computeProductivityScore(userId, 7),
     prisma.aiPlan.findFirst({
       where: { userId, date: { gte: weekStart, lte: weekEnd } },
       orderBy: { date: "desc" },
     }),
   ]);
+
+  // compute productivity score sequentially, passing preloaded habits to optimize query overlap
+  const productivity = await computeProductivityScore(userId, 7, { habits });
+
+  // In-memory sort by priority weight (URGENT > HIGH > MEDIUM > LOW) and then dueDate (asc)
+  const priorityWeight: Record<string, number> = {
+    URGENT: 4,
+    HIGH: 3,
+    MEDIUM: 2,
+    LOW: 1,
+  };
+
+  const todays = todaysRaw
+    .sort((a, b) => {
+      const wA = priorityWeight[a.priority] ?? 0;
+      const wB = priorityWeight[b.priority] ?? 0;
+      if (wA !== wB) return wB - wA;
+      const tA = a.dueDate?.getTime() ?? 0;
+      const tB = b.dueDate?.getTime() ?? 0;
+      return tA - tB;
+    })
+    .slice(0, 10);
 
   const completedHabitIds = new Set(todaysLogs.map((l) => l.habitId));
   const todayHabits = habits.map((h) => ({

@@ -16,7 +16,7 @@ describe("extractJson", () => {
   });
 
   it("parses code-fenced JSON without language tag", () => {
-    const raw = "```\n{\"y\": true}\n```";
+    const raw = '```\n{"y": true}\n```';
     expect(extractJson(raw)).toEqual({ y: true });
   });
 
@@ -26,8 +26,7 @@ describe("extractJson", () => {
   });
 
   it("uses balanced-brace extraction with nested objects", () => {
-    const raw =
-      'prefix {"outer":{"inner":{"v":1}},"arr":[1,2,3]} suffix garbage }}}';
+    const raw = 'prefix {"outer":{"inner":{"v":1}},"arr":[1,2,3]} suffix garbage }}}';
     expect(extractJson(raw)).toEqual({
       outer: { inner: { v: 1 } },
       arr: [1, 2, 3],
@@ -49,5 +48,10 @@ describe("extractJson", () => {
 
   it("throws on unbalanced/malformed JSON", () => {
     expect(() => extractJson('{"a": 1, "b": ')).toThrow();
+  });
+
+  it("handles preceding standalone brackets/braces in conversational prose (BUG-MEDIUM-3)", () => {
+    const raw = 'Here is the list [of tasks]: {"overview": "plan", "items": [1, 2]}';
+    expect(extractJson(raw)).toEqual({ overview: "plan", items: [1, 2] });
   });
 });

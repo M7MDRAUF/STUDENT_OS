@@ -18,9 +18,7 @@ describe("PlanOutputSchema", () => {
 
   it("accepts a valid schedule block", () => {
     const parsed = PlanOutputSchema.parse({
-      schedule: [
-        { start: "09:00", end: "10:30", type: "TASK", title: "Study calc" },
-      ],
+      schedule: [{ start: "09:00", end: "10:30", type: "TASK", title: "Study calc" }],
     });
     expect(parsed.schedule[0].reason).toBe("");
     expect(parsed.schedule[0].type).toBe("TASK");
@@ -92,16 +90,12 @@ describe("QuizOutputSchema", () => {
     expect(() =>
       QuizOutputSchema.parse({
         title: "X",
-        questions: [
-          { type: "essay", prompt: "Discuss.", correctAnswer: "n/a" },
-        ],
+        questions: [{ type: "essay", prompt: "Discuss.", correctAnswer: "n/a" }],
       }),
     ).toThrow();
   });
 
   it("requires at least one question", () => {
-    expect(() =>
-      QuizOutputSchema.parse({ title: "Empty", questions: [] }),
-    ).toThrow();
+    expect(() => QuizOutputSchema.parse({ title: "Empty", questions: [] })).toThrow();
   });
 });

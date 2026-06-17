@@ -14,6 +14,7 @@ export default async function SettingsPage() {
         initial={{
           aiProvider: settings.aiProvider as "OPENAI" | "OLLAMA" | "DISABLED",
           openaiModel: settings.openaiModel,
+          openaiApiKey: settings.openaiApiKey,
           ollamaBaseUrl: settings.ollamaBaseUrl,
           ollamaModel: settings.ollamaModel,
           dailyPlanningStart: settings.dailyPlanningStart,

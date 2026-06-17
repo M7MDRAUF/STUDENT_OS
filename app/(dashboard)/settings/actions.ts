@@ -7,18 +7,33 @@ import { createAiClientForUser } from "@/lib/ai/factory";
 
 export async function getSettingsAction() {
   const userId = await requireUserId();
-  const existing = await prisma.userSettings.findUnique({ where: { userId } });
-  if (existing) return existing;
-  return prisma.userSettings.create({ data: { userId } });
+  return prisma.userSettings.upsert({
+    where: { userId },
+    create: { userId },
+    update: {},
+  });
 }
 
 export async function updateSettingsAction(input: unknown) {
   const userId = await requireUserId();
-  const data = SettingsUpdateSchema.parse(input);
-  const settings = await prisma.userSettings.upsert({
+  // Fetch existing settings to merge partial updates for full schema validation
+  const existing = await prisma.userSettings.upsert({
     where: { userId },
-    create: { userId, ...data },
-    update: { ...data },
+    create: { userId },
+    update: {},
+  });
+
+  const patch = input && typeof input === "object" ? input : {};
+  const merged = {
+    ...existing,
+    ...patch,
+  };
+
+  const data = SettingsUpdateSchema.parse(merged);
+
+  const settings = await prisma.userSettings.update({
+    where: { userId },
+    data,
   });
   revalidatePath("/settings");
   return settings;
@@ -33,7 +48,7 @@ export async function testAiConnectionAction(): Promise<{ ok: boolean; message: 
       ok: res.ok,
       message: res.ok
         ? `Connected to ${client.name} (${client.model}) in ${res.latencyMs}ms`
-        : res.error ?? "Connection failed",
+        : (res.error ?? "Connection failed"),
     };
   } catch (err) {
     return {

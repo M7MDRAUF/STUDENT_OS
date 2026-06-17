@@ -86,6 +86,7 @@ model UserSettings {
   userId             String   @unique
   aiProvider         String   @default("OLLAMA") // OPENAI | OLLAMA | DISABLED
   openaiModel        String   @default("gpt-4o-mini")
+  openaiApiKey       String?
   ollamaBaseUrl      String   @default("http://localhost:11434")
   ollamaModel        String   @default("llama3.1")
   dailyPlanningStart String   @default("09:00")
@@ -121,6 +122,7 @@ model Task {
 
   @@index([userId, status])
   @@index([userId, dueDate])
+  @@index([userId, completedAt])
 }
 
 model StudyNote {
@@ -158,6 +160,7 @@ model Flashcard {
   note StudyNote? @relation(fields: [noteId], references: [id], onDelete: SetNull)
 
   @@index([userId, nextReviewAt])
+  @@index([noteId])
 }
 
 model Quiz {
@@ -172,6 +175,9 @@ model Quiz {
   note      StudyNote?     @relation(fields: [noteId], references: [id], onDelete: SetNull)
   questions QuizQuestion[]
   attempts  QuizAttempt[]
+
+  @@index([userId])
+  @@index([noteId])
 }
 
 model QuizQuestion {
@@ -186,6 +192,8 @@ model QuizQuestion {
   createdAt     DateTime @default(now())
 
   quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([quizId])
 }
 
 model QuizAttempt {
@@ -198,6 +206,9 @@ model QuizAttempt {
 
   quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([quizId])
 }
 
 model Habit {
@@ -214,6 +225,8 @@ model Habit {
 
   user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   logs HabitLog[]
+
+  @@index([userId])
 }
 
 model HabitLog {

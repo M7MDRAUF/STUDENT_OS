@@ -14,10 +14,10 @@ export const PlanScheduleBlockSchema = z.object({
 export const PlanOutputSchema = z.object({
   overview: z.string().max(800).default(""),
   focusTaskId: z.string().nullable().optional(),
-  schedule: z.array(PlanScheduleBlockSchema).default([]),
-  unscheduledTaskIds: z.array(z.string()).default([]),
-  risks: z.array(z.string().max(300)).default([]),
-  tips: z.array(z.string().max(300)).default([]),
+  schedule: z.array(PlanScheduleBlockSchema).max(50).default([]),
+  unscheduledTaskIds: z.array(z.string()).max(200).default([]),
+  risks: z.array(z.string().max(300)).max(20).default([]),
+  tips: z.array(z.string().max(300)).max(20).default([]),
 });
 export type PlanOutput = z.infer<typeof PlanOutputSchema>;
 
@@ -25,9 +25,9 @@ export type PlanOutput = z.infer<typeof PlanOutputSchema>;
 
 export const NoteSummaryOutputSchema = z.object({
   summary: z.string().min(1).max(4000),
-  keyConcepts: z.array(z.string().max(300)).default([]),
-  importantDetails: z.array(z.string().max(500)).default([]),
-  possibleExamTopics: z.array(z.string().max(300)).default([]),
+  keyConcepts: z.array(z.string().max(300)).max(30).default([]),
+  importantDetails: z.array(z.string().max(500)).max(30).default([]),
+  possibleExamTopics: z.array(z.string().max(300)).max(30).default([]),
 });
 export type NoteSummaryOutput = z.infer<typeof NoteSummaryOutputSchema>;
 
@@ -64,10 +64,10 @@ export type QuizOutput = z.infer<typeof QuizOutputSchema>;
 
 export const WeeklyReportOutputSchema = z.object({
   summary: z.string().min(1).max(2000),
-  wins: z.array(z.string().max(300)).default([]),
-  weakSpots: z.array(z.string().max(300)).default([]),
-  patterns: z.array(z.string().max(300)).default([]),
-  recommendations: z.array(z.string().max(300)).default([]),
-  nextWeekFocus: z.array(z.string().max(300)).default([]),
+  wins: z.array(z.string().max(300)).max(20).default([]),
+  weakSpots: z.array(z.string().max(300)).max(20).default([]),
+  patterns: z.array(z.string().max(300)).max(20).default([]),
+  recommendations: z.array(z.string().max(300)).max(20).default([]),
+  nextWeekFocus: z.array(z.string().max(300)).max(20).default([]),
 });
 export type WeeklyReportOutput = z.infer<typeof WeeklyReportOutputSchema>;

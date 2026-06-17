@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 import { marked } from "marked";
+import DOMPurify from "isomorphic-dompurify";
 import { Sparkles, Layers, HelpCircle, Trash2, Save, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,19 +55,27 @@ export function NoteEditorClient({ note }: { note: Note }) {
   const [lastQuizId, setLastQuizId] = React.useState<string | null>(null);
   const [lastFlashcardCount, setLastFlashcardCount] = React.useState<number | null>(null);
 
-  const preview = React.useMemo(() => marked.parse(content || "", { async: false }) as string, [content]);
+  const preview = React.useMemo(
+    () => DOMPurify.sanitize(marked.parse(content || "", { async: false }) as string),
+    [content],
+  );
 
-  async function handleSave() {
+  async function handleSave(): Promise<boolean> {
     setSaving(true);
     try {
       await updateNoteAction(note.id, {
         title,
         contentMarkdown: content,
-        tags: tagsStr.split(",").map((t) => t.trim()).filter(Boolean),
+        tags: tagsStr
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
       });
       toast.success("Saved.");
+      return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save.");
+      return false;
     } finally {
       setSaving(false);
     }
@@ -86,6 +95,8 @@ export function NoteEditorClient({ note }: { note: Note }) {
   async function handleSummarize() {
     setAiLoading("summary");
     try {
+      const saved = await handleSave();
+      if (!saved) return;
       const res = await summarizeNoteAction(note.id);
       if (res.ok) {
         setSummary(res.data.summary);
@@ -101,6 +112,8 @@ export function NoteEditorClient({ note }: { note: Note }) {
   async function handleFlashcards() {
     setAiLoading("flashcards");
     try {
+      const saved = await handleSave();
+      if (!saved) return;
       const res = await generateFlashcardsFromNoteAction(note.id, 10);
       if (res.ok) {
         setLastFlashcardCount(res.data.created);
@@ -116,6 +129,8 @@ export function NoteEditorClient({ note }: { note: Note }) {
   async function handleQuiz() {
     setAiLoading("quiz");
     try {
+      const saved = await handleSave();
+      if (!saved) return;
       const res = await generateQuizFromNoteAction(note.id, { numQuestions: 5 });
       if (res.ok) {
         setLastQuizId(res.data.quizId);
@@ -133,15 +148,27 @@ export function NoteEditorClient({ note }: { note: Note }) {
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" onClick={handleSummarize} disabled={aiLoading !== null}>
-          {aiLoading === "summary" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {aiLoading === "summary" ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Sparkles className="h-4 w-4" />
+          )}
           Summarize
         </Button>
         <Button variant="outline" onClick={handleFlashcards} disabled={aiLoading !== null}>
-          {aiLoading === "flashcards" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Layers className="h-4 w-4" />}
+          {aiLoading === "flashcards" ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Layers className="h-4 w-4" />
+          )}
           Flashcards
         </Button>
         <Button variant="outline" onClick={handleQuiz} disabled={aiLoading !== null}>
-          {aiLoading === "quiz" ? <Loader2 className="h-4 w-4 animate-spin" /> : <HelpCircle className="h-4 w-4" />}
+          {aiLoading === "quiz" ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <HelpCircle className="h-4 w-4" />
+          )}
           Quiz
         </Button>
         <div className="ml-auto flex gap-2">
@@ -162,7 +189,12 @@ export function NoteEditorClient({ note }: { note: Note }) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="tags">Tags</Label>
-          <Input id="tags" value={tagsStr} onChange={(e) => setTagsStr(e.target.value)} placeholder="comma, separated" />
+          <Input
+            id="tags"
+            value={tagsStr}
+            onChange={(e) => setTagsStr(e.target.value)}
+            placeholder="comma, separated"
+          />
         </div>
       </div>
 
@@ -199,7 +231,9 @@ export function NoteEditorClient({ note }: { note: Note }) {
               <div>
                 <div className="mb-1 font-medium">Key concepts</div>
                 <ul className="list-inside list-disc space-y-1 text-muted-foreground">
-                  {summary.keyConcepts.map((k, i) => <li key={i}>{k}</li>)}
+                  {summary.keyConcepts.map((k, i) => (
+                    <li key={i}>{k}</li>
+                  ))}
                 </ul>
               </div>
             )}
@@ -207,7 +241,9 @@ export function NoteEditorClient({ note }: { note: Note }) {
               <div>
                 <div className="mb-1 font-medium">Possible exam topics</div>
                 <ul className="list-inside list-disc space-y-1 text-muted-foreground">
-                  {summary.possibleExamTopics.map((k, i) => <li key={i}>{k}</li>)}
+                  {summary.possibleExamTopics.map((k, i) => (
+                    <li key={i}>{k}</li>
+                  ))}
                 </ul>
               </div>
             )}
@@ -218,7 +254,9 @@ export function NoteEditorClient({ note }: { note: Note }) {
       {(lastFlashcardCount !== null || lastQuizId) && (
         <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
-            <div className="flex items-center gap-2"><Badge variant="violet">AI</Badge> Generated content</div>
+            <div className="flex items-center gap-2">
+              <Badge variant="violet">AI</Badge> Generated content
+            </div>
             <div className="flex gap-2">
               {lastFlashcardCount !== null && (
                 <Button variant="outline" asChild size="sm">
@@ -239,10 +277,12 @@ export function NoteEditorClient({ note }: { note: Note }) {
 }
 
 function friendlyAiError(error: { code: string; message: string }): string {
-  if (error.code === "PROVIDER_DISABLED") return "AI is disabled. Enable a provider in Settings.";
-  if (error.code === "MISSING_API_KEY") return "Missing API key. Add it in Settings.";
-  if (error.code === "NETWORK_ERROR" || error.code === "OLLAMA_UNREACHABLE")
-    return "Can't reach AI provider. Start Ollama or check connection.";
-  if (error.code === "RATE_LIMIT") return "Rate limited. Try again in a moment.";
+  if (error.code === "DISABLED") return "AI is disabled. Enable a provider in Settings.";
+  if (error.code === "MISSING_KEY") return "Missing API key. Add it in Settings.";
+  if (error.code === "OLLAMA_OFFLINE") return "Can't reach Ollama. Start Ollama locally.";
+  if (error.code === "OLLAMA_MODEL_MISSING")
+    return "Ollama model is missing. Run: ollama pull llama3.1";
+  if (error.code === "TIMEOUT") return "Request timed out. Try again.";
+  if (error.code === "INVALID_JSON") return "Invalid JSON response from AI.";
   return error.message || "AI request failed.";
 }

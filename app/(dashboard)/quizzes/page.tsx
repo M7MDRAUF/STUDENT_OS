@@ -28,7 +28,11 @@ export default async function QuizzesPage() {
                     <h3 className="line-clamp-2 font-semibold">{q.title}</h3>
                     <Badge variant="violet">AI</Badge>
                   </div>
-                  {q.note && <p className="line-clamp-1 text-xs text-muted-foreground">From: {q.note.title}</p>}
+                  {q.note && (
+                    <p className="line-clamp-1 text-xs text-muted-foreground">
+                      From: {q.note.title}
+                    </p>
+                  )}
                   <div className="flex gap-3 text-xs text-muted-foreground">
                     <span>{q._count.questions} questions</span>
                     <span>{q._count.attempts} attempts</span>

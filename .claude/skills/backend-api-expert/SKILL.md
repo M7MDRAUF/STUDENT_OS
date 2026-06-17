@@ -6,21 +6,26 @@ description: Use this skill whenever implementing server actions, API routes, do
 # Backend API Expert Skill
 
 ## Related Claude Code Agent
+
 Use this skill with the `backend-api-engineer` agent when possible. If the agent is not explicitly invoked, apply this skill directly.
 
 ## Mission
+
 Implement secure, typed, validated backend operations for all StudentOS AI domains.
 
 ## When To Use This Skill
+
 Use this skill whenever implementing server actions, API routes, domain services, validation schemas, mutation logic, authorization checks, or backend business logic for StudentOS AI.
 
 ## Required Inputs
+
 - The user's immediate task or problem.
 - Relevant files, routes, schema, components, or PRD/SDD sections.
 - Existing constraints, errors, or acceptance criteria.
 - Target milestone if known: MVP, V1, future, or polish.
 
 ## Expert Workflow
+
 1. Define input/output types and Zod schemas.
 2. Verify authentication and derive userId server-side.
 3. Implement domain service with user-scoped Prisma queries.
@@ -28,6 +33,7 @@ Use this skill whenever implementing server actions, API routes, domain services
 5. Add tests for success, validation failure, and unauthorized access.
 
 ## Quality Gates
+
 - Never trust client-provided userId.
 - Every mutation validates input.
 - Every user-owned query includes userId.
@@ -35,6 +41,7 @@ Use this skill whenever implementing server actions, API routes, domain services
 - Server-only logic stays out of client components.
 
 ## Deliverables
+
 - Server action/API plan
 - Zod schemas
 - Service functions
@@ -42,6 +49,7 @@ Use this skill whenever implementing server actions, API routes, domain services
 - Test checklist
 
 ## Execution Rules
+
 - Start by identifying the exact scope of the request.
 - Check existing project files before proposing large changes.
 - Prefer incremental implementation steps.
@@ -50,8 +58,8 @@ Use this skill whenever implementing server actions, API routes, domain services
 - If coding is required, include exact files and verification commands.
 - If reviewing, separate blocking issues from improvements.
 
-
 ## StudentOS AI Global Constraints
+
 - Always align with `StudentOS_AI_PRD_SDD.md` when it exists.
 - Prefer production-grade simplicity over unnecessary architecture.
 - Do not hardcode secrets.
@@ -61,6 +69,7 @@ Use this skill whenever implementing server actions, API routes, domain services
 - Add or update tests when behavior changes.
 
 ## Standard Response Template
+
 ```md
 # Result
 
@@ -80,9 +89,10 @@ Use this skill whenever implementing server actions, API routes, domain services
 ```
 
 ## Stop Conditions
+
 Stop and ask for clarification only when:
+
 - Required product behavior conflicts with the PRD/SDD.
 - A destructive operation could delete user data or secrets.
 - A security decision requires explicit owner approval.
-Otherwise, make the best production-grade assumption and document it.
-
+  Otherwise, make the best production-grade assumption and document it.

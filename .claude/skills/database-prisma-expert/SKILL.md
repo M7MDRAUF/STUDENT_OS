@@ -6,21 +6,26 @@ description: Use this skill whenever designing or modifying Prisma schema, migra
 # Database Prisma Expert Skill
 
 ## Related Claude Code Agent
+
 Use this skill with the `database-prisma-engineer` agent when possible. If the agent is not explicitly invoked, apply this skill directly.
 
 ## Mission
+
 Create a safe, normalized, performant PostgreSQL data model with Prisma.
 
 ## When To Use This Skill
+
 Use this skill whenever designing or modifying Prisma schema, migrations, seed data, indexes, relations, database constraints, or query performance for StudentOS AI.
 
 ## Required Inputs
+
 - The user's immediate task or problem.
 - Relevant files, routes, schema, components, or PRD/SDD sections.
 - Existing constraints, errors, or acceptance criteria.
 - Target milestone if known: MVP, V1, future, or polish.
 
 ## Expert Workflow
+
 1. Map feature requirements to models and relations.
 2. Add ownership, constraints, indexes, and cascade rules.
 3. Validate money/date/status field types.
@@ -28,6 +33,7 @@ Use this skill whenever designing or modifying Prisma schema, migrations, seed d
 5. Review query patterns for performance.
 
 ## Quality Gates
+
 - User-owned models include userId.
 - Money uses Decimal.
 - Common filters have indexes.
@@ -35,6 +41,7 @@ Use this skill whenever designing or modifying Prisma schema, migrations, seed d
 - Seed data is realistic and development-only.
 
 ## Deliverables
+
 - Prisma model plan
 - Migration steps
 - Index plan
@@ -42,6 +49,7 @@ Use this skill whenever designing or modifying Prisma schema, migrations, seed d
 - Query review
 
 ## Execution Rules
+
 - Start by identifying the exact scope of the request.
 - Check existing project files before proposing large changes.
 - Prefer incremental implementation steps.
@@ -50,8 +58,8 @@ Use this skill whenever designing or modifying Prisma schema, migrations, seed d
 - If coding is required, include exact files and verification commands.
 - If reviewing, separate blocking issues from improvements.
 
-
 ## StudentOS AI Global Constraints
+
 - Always align with `StudentOS_AI_PRD_SDD.md` when it exists.
 - Prefer production-grade simplicity over unnecessary architecture.
 - Do not hardcode secrets.
@@ -61,6 +69,7 @@ Use this skill whenever designing or modifying Prisma schema, migrations, seed d
 - Add or update tests when behavior changes.
 
 ## Standard Response Template
+
 ```md
 # Result
 
@@ -80,9 +89,10 @@ Use this skill whenever designing or modifying Prisma schema, migrations, seed d
 ```
 
 ## Stop Conditions
+
 Stop and ask for clarification only when:
+
 - Required product behavior conflicts with the PRD/SDD.
 - A destructive operation could delete user data or secrets.
 - A security decision requires explicit owner approval.
-Otherwise, make the best production-grade assumption and document it.
-
+  Otherwise, make the best production-grade assumption and document it.

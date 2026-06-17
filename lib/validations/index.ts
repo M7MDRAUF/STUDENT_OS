@@ -99,6 +99,7 @@ export const BudgetUpdateSchema = BudgetCreateSchema.partial();
 export const SettingsUpdateSchema = z.object({
   aiProvider: AiProvider.optional(),
   openaiModel: z.string().min(1).max(80).optional(),
+  openaiApiKey: z.string().max(200).optional().nullable(),
   ollamaBaseUrl: z.string().url().optional(),
   ollamaModel: z.string().min(1).max(80).optional(),
   dailyPlanningStart: z
@@ -111,7 +112,18 @@ export const SettingsUpdateSchema = z.object({
     .optional(),
   breakEveryMinutes: z.coerce.number().int().min(15).max(240).optional(),
   theme: z.enum(["system", "light", "dark"]).optional(),
-});
+}).refine(
+  (data) => {
+    if (data.dailyPlanningStart && data.dailyPlanningEnd) {
+      return data.dailyPlanningStart < data.dailyPlanningEnd;
+    }
+    return true;
+  },
+  {
+    message: "Start time must be before end time.",
+    path: ["dailyPlanningStart"],
+  }
+);
 export type SettingsUpdateInput = z.infer<typeof SettingsUpdateSchema>;
 
 // --- Planner inputs ---
@@ -126,8 +138,19 @@ export const PlannerInputSchema = z.object({
 });
 export type PlannerInput = z.infer<typeof PlannerInputSchema>;
 
+export const GeneratePlanInputSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  focusBlocks: z.coerce.number().int().min(1).max(10).optional(),
+  includeHabits: z.boolean().optional(),
+  userInstruction: z.string().max(500).optional().or(z.literal("")),
+  energyLevel: EnergyLevel.optional(),
+});
+export type GeneratePlanInput = z.infer<typeof GeneratePlanInputSchema>;
+
 // --- Flashcard review ---
 
 export const FlashcardReviewSchema = z.object({
   rating: z.enum(["AGAIN", "HARD", "GOOD", "EASY"]),
 });
+
+export const IdSchema = z.string().cuid();

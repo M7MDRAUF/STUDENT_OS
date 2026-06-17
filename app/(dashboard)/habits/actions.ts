@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/auth";
-import { HabitCreateSchema, HabitUpdateSchema } from "@/lib/validations";
+import { HabitCreateSchema, HabitUpdateSchema, IdSchema } from "@/lib/validations";
 import { startOfDay } from "@/lib/utils";
 
 export async function listHabitsAction() {
@@ -42,6 +42,7 @@ export async function createHabitAction(input: unknown) {
 }
 
 export async function updateHabitAction(id: string, input: unknown) {
+  IdSchema.parse(id);
   const userId = await requireUserId();
   const data = HabitUpdateSchema.parse(input);
   const result = await prisma.habit.updateMany({
@@ -57,9 +58,11 @@ export async function updateHabitAction(id: string, input: unknown) {
   });
   if (result.count === 0) throw new Error("NOT_FOUND");
   revalidatePath("/habits");
+  revalidatePath("/dashboard");
 }
 
 export async function deleteHabitAction(id: string) {
+  IdSchema.parse(id);
   const userId = await requireUserId();
   // Schema has no archived field; perform hard delete (cascades logs)
   const result = await prisma.habit.deleteMany({ where: { id, userId } });
@@ -91,6 +94,7 @@ async function computeCurrentStreak(habitId: string, userId: string): Promise<nu
 }
 
 export async function toggleHabitLogAction(habitId: string, date: Date | string) {
+  IdSchema.parse(habitId);
   const userId = await requireUserId();
   const owns = await prisma.habit.findFirst({ where: { id: habitId, userId } });
   if (!owns) throw new Error("NOT_FOUND");
@@ -99,8 +103,8 @@ export async function toggleHabitLogAction(habitId: string, date: Date | string)
     where: { habitId_date: { habitId, date: day } },
   });
   if (existing) {
-    await prisma.habitLog.update({
-      where: { id: existing.id },
+    await prisma.habitLog.updateMany({
+      where: { id: existing.id, userId },
       data: { completed: !existing.completed },
     });
   } else {
@@ -115,6 +119,7 @@ export async function toggleHabitLogAction(habitId: string, date: Date | string)
 }
 
 export async function getHabitStatsAction(habitId: string) {
+  IdSchema.parse(habitId);
   const userId = await requireUserId();
   const owns = await prisma.habit.findFirst({ where: { id: habitId, userId } });
   if (!owns) throw new Error("NOT_FOUND");

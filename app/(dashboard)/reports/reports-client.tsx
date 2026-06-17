@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { marked } from "marked";
+import DOMPurify from "isomorphic-dompurify";
 import { Sparkles, Loader2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,7 +46,11 @@ export function ReportsClient({ initialReports }: { initialReports: Report[] }) 
     <div className="space-y-4">
       <div className="flex justify-end">
         <Button onClick={generate} disabled={loading}>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {loading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Sparkles className="h-4 w-4" />
+          )}
           Generate this week&apos;s report
         </Button>
       </div>
@@ -73,7 +78,9 @@ export function ReportsClient({ initialReports }: { initialReports: Report[] }) 
                 className={`w-full rounded-xl border p-3 text-left text-sm transition hover:border-primary/50 ${active?.id === r.id ? "border-primary bg-primary/5" : ""}`}
               >
                 <div className="font-medium">{new Date(r.weekStart).toLocaleDateString()}</div>
-                <div className="text-xs text-muted-foreground">to {new Date(r.weekEnd).toLocaleDateString()}</div>
+                <div className="text-xs text-muted-foreground">
+                  to {new Date(r.weekEnd).toLocaleDateString()}
+                </div>
               </button>
             ))}
           </div>
@@ -87,7 +94,11 @@ export function ReportsClient({ initialReports }: { initialReports: Report[] }) 
               {active ? (
                 <div
                   className="prose prose-sm dark:prose-invert max-w-none"
-                  dangerouslySetInnerHTML={{ __html: marked.parse(active.markdown, { async: false }) as string }}
+                  dangerouslySetInnerHTML={{
+                    __html: DOMPurify.sanitize(
+                      marked.parse(active.markdown, { async: false }) as string,
+                    ),
+                  }}
                 />
               ) : (
                 <p className="text-sm text-muted-foreground">Select a report to view.</p>

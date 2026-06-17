@@ -13,8 +13,8 @@
 
 > Add screenshots to `docs/screenshots/` and link them here.
 
-| Dashboard | Planner | Flashcards |
-| --- | --- | --- |
+| Dashboard                        | Planner                        | Flashcards                        |
+| -------------------------------- | ------------------------------ | --------------------------------- |
 | `docs/screenshots/dashboard.png` | `docs/screenshots/planner.png` | `docs/screenshots/flashcards.png` |
 
 ---
@@ -50,17 +50,17 @@
 
 ## Tech Stack
 
-| Layer | Choice |
-| --- | --- |
-| Framework | Next.js 14 (App Router, Server Actions) |
-| Language | TypeScript (strict) |
-| Styling | Tailwind CSS, Radix UI, shadcn-style primitives |
-| Database | Prisma ORM + SQLite (`file:./dev.db`) |
-| Auth | Auth.js v5 (Credentials provider) |
-| Validation | Zod |
-| Charts | Recharts |
-| AI | OpenAI SDK + Ollama (unified provider with fallback) |
-| Testing | Vitest + Testing Library |
+| Layer      | Choice                                               |
+| ---------- | ---------------------------------------------------- |
+| Framework  | Next.js 14 (App Router, Server Actions)              |
+| Language   | TypeScript (strict)                                  |
+| Styling    | Tailwind CSS, Radix UI, shadcn-style primitives      |
+| Database   | Prisma ORM + SQLite (`file:./dev.db`)                |
+| Auth       | Auth.js v5 (Credentials provider)                    |
+| Validation | Zod                                                  |
+| Charts     | Recharts                                             |
+| AI         | OpenAI SDK + Ollama (unified provider with fallback) |
+| Testing    | Vitest + Testing Library                             |
 
 ---
 
@@ -147,20 +147,20 @@ studentos/
 
 ## Scripts
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start Next.js dev server |
-| `npm run build` | Generate Prisma client + production build |
-| `npm run start` | Serve production build |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript no-emit check |
-| `npm run format` | Prettier write |
-| `npm run test` | Vitest run (once) |
-| `npm run test:watch` | Vitest watch mode |
-| `npm run db:push` | Sync Prisma schema to SQLite |
-| `npm run db:migrate` | Create + apply a migration |
-| `npm run db:seed` | Seed demo user and sample data |
-| `npm run db:studio` | Open Prisma Studio |
+| Command              | Purpose                                   |
+| -------------------- | ----------------------------------------- |
+| `npm run dev`        | Start Next.js dev server                  |
+| `npm run build`      | Generate Prisma client + production build |
+| `npm run start`      | Serve production build                    |
+| `npm run lint`       | ESLint                                    |
+| `npm run typecheck`  | TypeScript no-emit check                  |
+| `npm run format`     | Prettier write                            |
+| `npm run test`       | Vitest run (once)                         |
+| `npm run test:watch` | Vitest watch mode                         |
+| `npm run db:push`    | Sync Prisma schema to SQLite              |
+| `npm run db:migrate` | Create + apply a migration                |
+| `npm run db:seed`    | Seed demo user and sample data            |
+| `npm run db:studio`  | Open Prisma Studio                        |
 
 ---
 

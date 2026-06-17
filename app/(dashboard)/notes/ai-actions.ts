@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/auth";
 import { createAiClientForUser, logAiUsage } from "@/lib/ai/factory";
 import { generateValidatedJson } from "@/lib/ai/json";
+import { rateLimit } from "@/lib/rate-limit";
 import {
   NoteSummaryOutputSchema,
   FlashcardOutputSchema,
@@ -21,7 +22,7 @@ import {
   QUIZ_SYSTEM,
   quizUserPrompt,
 } from "@/lib/ai/prompts";
-import { AiUnavailableError } from "@/lib/ai/types";
+import { AiUnavailableError, type AiProviderClient } from "@/lib/ai/types";
 
 export type ActionResult<T> =
   | { ok: true; data: T }
@@ -37,10 +38,18 @@ export async function summarizeNoteAction(
   noteId: string,
 ): Promise<ActionResult<{ noteId: string; summary: NoteSummaryOutput }>> {
   const userId = await requireUserId();
+  const limiter = rateLimit(`ai:${userId}`, { limit: 15, windowMs: 60000 });
+  if (!limiter.success) {
+    return {
+      ok: false,
+      error: { code: "RATE_LIMIT", message: "Too many requests. Please try again later." },
+    };
+  }
   const note = await loadOwnedNote(noteId, userId);
-  const client = await createAiClientForUser(userId);
   const t0 = Date.now();
+  let client: AiProviderClient | null = null;
   try {
+    client = await createAiClientForUser(userId);
     const { data, usage } = await generateValidatedJson(client, NoteSummaryOutputSchema, {
       system: NOTE_SUMMARY_SYSTEM,
       prompt: noteSummaryUserPrompt({
@@ -52,8 +61,8 @@ export async function summarizeNoteAction(
       maxTokens: 2000,
     });
 
-    await prisma.studyNote.update({
-      where: { id: note.id },
+    await prisma.studyNote.updateMany({
+      where: { id: note.id, userId },
       data: { summary: JSON.stringify(data) },
     });
 
@@ -76,8 +85,8 @@ export async function summarizeNoteAction(
     const message = err instanceof Error ? err.message : String(err);
     await logAiUsage({
       userId,
-      provider: client.name,
-      model: client.model,
+      provider: client?.name ?? "unknown",
+      model: client?.model ?? "unknown",
       feature: "note_summary",
       durationMs: Date.now() - t0,
       success: false,
@@ -92,10 +101,18 @@ export async function generateFlashcardsFromNoteAction(
   count = 10,
 ): Promise<ActionResult<{ created: number; flashcards: FlashcardOutput["flashcards"] }>> {
   const userId = await requireUserId();
+  const limiter = rateLimit(`ai:${userId}`, { limit: 15, windowMs: 60000 });
+  if (!limiter.success) {
+    return {
+      ok: false,
+      error: { code: "RATE_LIMIT", message: "Too many requests. Please try again later." },
+    };
+  }
   const note = await loadOwnedNote(noteId, userId);
-  const client = await createAiClientForUser(userId);
   const t0 = Date.now();
+  let client: AiProviderClient | null = null;
   try {
+    client = await createAiClientForUser(userId);
     const { data, usage } = await generateValidatedJson(client, FlashcardOutputSchema, {
       system: FLASHCARD_SYSTEM,
       prompt:
@@ -107,13 +124,27 @@ export async function generateFlashcardsFromNoteAction(
 
     const cards = data.flashcards.slice(0, Math.max(1, count));
     await prisma.flashcard.createMany({
-      data: cards.map((c) => ({
-        userId,
-        noteId: note.id,
-        front: c.front,
-        back: c.back,
-        difficulty: c.difficulty ?? 0,
-      })),
+      data: cards.map((c) => {
+        const mappedDifficulty =
+          c.difficulty === 1
+            ? 280
+            : c.difficulty === 2
+              ? 260
+              : c.difficulty === 3
+                ? 250
+                : c.difficulty === 4
+                  ? 220
+                  : c.difficulty === 5
+                    ? 180
+                    : 250;
+        return {
+          userId,
+          noteId: note.id,
+          front: c.front,
+          back: c.back,
+          difficulty: mappedDifficulty,
+        };
+      }),
     });
 
     await logAiUsage({
@@ -135,8 +166,8 @@ export async function generateFlashcardsFromNoteAction(
     const message = err instanceof Error ? err.message : String(err);
     await logAiUsage({
       userId,
-      provider: client.name,
-      model: client.model,
+      provider: client?.name ?? "unknown",
+      model: client?.model ?? "unknown",
       feature: "flashcards",
       durationMs: Date.now() - t0,
       success: false,
@@ -156,12 +187,20 @@ export async function generateQuizFromNoteAction(
   options: GenerateQuizOptions = {},
 ): Promise<ActionResult<{ quizId: string; quiz: QuizOutput }>> {
   const userId = await requireUserId();
+  const limiter = rateLimit(`ai:${userId}`, { limit: 15, windowMs: 60000 });
+  if (!limiter.success) {
+    return {
+      ok: false,
+      error: { code: "RATE_LIMIT", message: "Too many requests. Please try again later." },
+    };
+  }
   const note = await loadOwnedNote(noteId, userId);
   const numQuestions = options.numQuestions ?? 5;
   const difficulty = options.difficulty ?? "MEDIUM";
-  const client = await createAiClientForUser(userId);
   const t0 = Date.now();
+  let client: AiProviderClient | null = null;
   try {
+    client = await createAiClientForUser(userId);
     const { data, usage } = await generateValidatedJson(client, QuizOutputSchema, {
       system: QUIZ_SYSTEM,
       prompt:
@@ -208,8 +247,8 @@ export async function generateQuizFromNoteAction(
     const message = err instanceof Error ? err.message : String(err);
     await logAiUsage({
       userId,
-      provider: client.name,
-      model: client.model,
+      provider: client?.name ?? "unknown",
+      model: client?.model ?? "unknown",
       feature: "quiz",
       durationMs: Date.now() - t0,
       success: false,

@@ -20,7 +20,10 @@ export function NoteNewClient() {
       title: fd.get("title")?.toString() ?? "",
       course: fd.get("course")?.toString() ?? "",
       contentMarkdown: fd.get("content")?.toString() ?? "",
-      tags: (fd.get("tags")?.toString() ?? "").split(",").map((t) => t.trim()).filter(Boolean),
+      tags: (fd.get("tags")?.toString() ?? "")
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean),
     };
     try {
       const id = await createNoteAction(payload);
@@ -36,7 +39,13 @@ export function NoteNewClient() {
     <form onSubmit={onSubmit} className="max-w-3xl space-y-4">
       <div className="space-y-2">
         <Label htmlFor="title">Title</Label>
-        <Input id="title" name="title" required maxLength={200} placeholder="e.g. Linear Algebra - Eigenvectors" />
+        <Input
+          id="title"
+          name="title"
+          required
+          maxLength={200}
+          placeholder="e.g. Linear Algebra - Eigenvectors"
+        />
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
@@ -50,10 +59,18 @@ export function NoteNewClient() {
       </div>
       <div className="space-y-2">
         <Label htmlFor="content">Content (Markdown)</Label>
-        <Textarea id="content" name="content" rows={18} className="font-mono text-sm" placeholder="# Heading\n\nWrite your notes here..." />
+        <Textarea
+          id="content"
+          name="content"
+          rows={18}
+          className="font-mono text-sm"
+          placeholder="# Heading\n\nWrite your notes here..."
+        />
       </div>
       <div className="flex justify-end">
-        <Button type="submit" disabled={submitting}>{submitting ? "Saving..." : "Create note"}</Button>
+        <Button type="submit" disabled={submitting}>
+          {submitting ? "Saving..." : "Create note"}
+        </Button>
       </div>
     </form>
   );

@@ -7,35 +7,33 @@ import { createAiClientForUser, logAiUsage } from "@/lib/ai/factory";
 import { generateValidatedJson } from "@/lib/ai/json";
 import { PlanOutputSchema, type PlanOutput } from "@/lib/ai/schemas";
 import { PLANNER_SYSTEM, plannerUserPrompt } from "@/lib/ai/prompts";
-import { AiUnavailableError } from "@/lib/ai/types";
+import { AiUnavailableError, type AiProviderClient } from "@/lib/ai/types";
 
-export interface GeneratePlanInput {
-  date: string; // ISO date (YYYY-MM-DD)
-  focusBlocks?: number;
-  includeHabits?: boolean;
-  userInstruction?: string;
-  energyLevel?: "LOW" | "MEDIUM" | "HIGH";
-}
+import { startOfDay } from "@/lib/utils";
+import { GeneratePlanInputSchema, type GeneratePlanInput } from "@/lib/validations";
+import { rateLimit } from "@/lib/rate-limit";
 
 export type ActionResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: { code: string; message: string } };
 
-function startOfDay(d: Date): Date {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x;
-}
-
 export async function generatePlanAction(
-  input: GeneratePlanInput,
+  input: unknown,
 ): Promise<ActionResult<{ planId: string; plan: PlanOutput }>> {
   const userId = await requireUserId();
-  const planDate = startOfDay(new Date(input.date));
+  const limiter = rateLimit(`ai:${userId}`, { limit: 15, windowMs: 60000 });
+  if (!limiter.success) {
+    return {
+      ok: false,
+      error: { code: "RATE_LIMIT", message: "Too many requests. Please try again later." },
+    };
+  }
+  const inputData = GeneratePlanInputSchema.parse(input);
+  const planDate = startOfDay(new Date(inputData.date));
   const horizon = new Date(planDate);
   horizon.setDate(horizon.getDate() + 7);
 
-  const [settings, tasks, habits] = await Promise.all([
+  const [settings, tasksRaw, habits] = await Promise.all([
     prisma.userSettings.findUnique({ where: { userId } }),
     prisma.task.findMany({
       where: {
@@ -43,13 +41,32 @@ export async function generatePlanAction(
         status: { in: ["TODO", "IN_PROGRESS"] },
         OR: [{ dueDate: null }, { dueDate: { lte: horizon } }],
       },
-      orderBy: [{ priority: "desc" }, { dueDate: "asc" }],
-      take: 40,
+      take: 100,
     }),
-    input.includeHabits
+    inputData.includeHabits
       ? prisma.habit.findMany({ where: { userId } })
       : Promise.resolve([] as Array<{ id: string; name: string }>),
   ]);
+
+  // Sort tasks in memory: URGENT (4) > HIGH (3) > MEDIUM (2) > LOW (1)
+  const priorityWeight: Record<string, number> = {
+    URGENT: 4,
+    HIGH: 3,
+    MEDIUM: 2,
+    LOW: 1,
+  };
+
+  const sortedTasks = tasksRaw.sort((a, b) => {
+    const wA = priorityWeight[a.priority] ?? 0;
+    const wB = priorityWeight[b.priority] ?? 0;
+    if (wA !== wB) return wB - wA; // Descending
+    if (!a.dueDate && !b.dueDate) return 0;
+    if (!a.dueDate) return 1; // Undated tasks go last
+    if (!b.dueDate) return -1;
+    return a.dueDate.getTime() - b.dueDate.getTime();
+  });
+
+  const tasks = sortedTasks.slice(0, 40);
 
   const tasksPayload = tasks.map((t) => ({
     id: t.id,
@@ -62,18 +79,20 @@ export async function generatePlanAction(
   }));
   const habitsPayload = habits.map((h) => ({ id: h.id, name: h.name }));
 
-  const client = await createAiClientForUser(userId);
   const t0 = Date.now();
+  let client: AiProviderClient | null = null;
   try {
+    client = await createAiClientForUser(userId);
     const { data, usage } = await generateValidatedJson(client, PlanOutputSchema, {
       system: PLANNER_SYSTEM,
       prompt: plannerUserPrompt({
         startTime: settings?.dailyPlanningStart ?? "09:00",
         endTime: settings?.dailyPlanningEnd ?? "18:00",
         breakEveryMinutes: settings?.breakEveryMinutes ?? 90,
-        energyLevel: input.energyLevel ?? "MEDIUM",
-        userInstruction: input.userInstruction,
+        energyLevel: inputData.energyLevel ?? "MEDIUM",
+        userInstruction: inputData.userInstruction,
         tasksJson: JSON.stringify({ tasks: tasksPayload, habits: habitsPayload }, null, 2),
+        focusBlocks: inputData.focusBlocks,
       }),
       temperature: 0.3,
       maxTokens: 2000,
@@ -109,8 +128,8 @@ export async function generatePlanAction(
     const message = err instanceof Error ? err.message : String(err);
     await logAiUsage({
       userId,
-      provider: client.name,
-      model: client.model,
+      provider: client?.name ?? "unknown",
+      model: client?.model ?? "unknown",
       feature: "daily_plan",
       durationMs: Date.now() - t0,
       success: false,

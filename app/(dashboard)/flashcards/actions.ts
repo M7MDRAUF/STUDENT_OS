@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/auth";
 import { clamp } from "@/lib/utils";
+import { IdSchema } from "@/lib/validations";
 
 const FlashcardCreateSchema = z.object({
   noteId: z.string().optional().nullable(),
@@ -37,14 +38,14 @@ export async function listDecksAction() {
   return Array.from(decks.values()).sort((a, b) => b.dueCount - a.dueCount);
 }
 
-export async function listFlashcardsAction(noteId?: string | null) {
+export async function listFlashcardsAction(noteId: string | null) {
+  if (noteId) IdSchema.parse(noteId);
   const userId = await requireUserId();
-  const where: Record<string, unknown> = { userId };
-  if (noteId === null) where.noteId = null;
-  else if (noteId) where.noteId = noteId;
   const now = new Date();
-  const cards = await prisma.flashcard.findMany({ where });
-  // Due cards first, then by nextReviewAt asc
+  const cards = await prisma.flashcard.findMany({
+    where: { userId, noteId: noteId || null },
+    orderBy: { createdAt: "desc" },
+  });
   return cards.sort((a, b) => {
     const aDue = !a.nextReviewAt || a.nextReviewAt <= now;
     const bDue = !b.nextReviewAt || b.nextReviewAt <= now;
@@ -59,6 +60,7 @@ export async function createFlashcardAction(input: unknown) {
   const userId = await requireUserId();
   const data = FlashcardCreateSchema.parse(input);
   if (data.noteId) {
+    IdSchema.parse(data.noteId);
     const note = await prisma.studyNote.findFirst({
       where: { id: data.noteId, userId },
       select: { id: true },
@@ -81,6 +83,7 @@ export async function createFlashcardAction(input: unknown) {
 }
 
 export async function deleteFlashcardAction(id: string) {
+  IdSchema.parse(id);
   const userId = await requireUserId();
   const result = await prisma.flashcard.deleteMany({ where: { id, userId } });
   if (result.count === 0) throw new Error("NOT_FOUND");
@@ -94,6 +97,7 @@ export async function deleteFlashcardAction(id: string) {
  *  - interval derived from (nextReviewAt - lastReviewedAt); default 1 day
  */
 export async function reviewFlashcardAction(id: string, input: unknown) {
+  IdSchema.parse(id);
   const userId = await requireUserId();
   const { quality } = ReviewSchema.parse(input);
   const card = await prisma.flashcard.findFirst({ where: { id, userId } });
@@ -106,9 +110,7 @@ export async function reviewFlashcardAction(id: string, input: unknown) {
     card.nextReviewAt && card.lastReviewedAt
       ? Math.max(
           1,
-          Math.round(
-            (card.nextReviewAt.getTime() - card.lastReviewedAt.getTime()) / 86400000,
-          ),
+          Math.round((card.nextReviewAt.getTime() - card.lastReviewedAt.getTime()) / 86400000),
         )
       : 1;
 
@@ -129,8 +131,8 @@ export async function reviewFlashcardAction(id: string, input: unknown) {
 
   const nextReviewAt = new Date(now.getTime() + interval * 86400000);
 
-  await prisma.flashcard.update({
-    where: { id: card.id },
+  await prisma.flashcard.updateMany({
+    where: { id: card.id, userId },
     data: {
       difficulty: Math.round(ease * 100),
       reviewCount: repetitions,

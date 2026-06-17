@@ -2,10 +2,14 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/auth";
-import { NoteCreateSchema, NoteUpdateSchema } from "@/lib/validations";
+import { NoteCreateSchema, NoteUpdateSchema, IdSchema } from "@/lib/validations";
 import { parseTags, stringifyTags } from "@/lib/utils";
 
-export async function listNotesAction(filters?: { search?: string; tag?: string; course?: string }) {
+export async function listNotesAction(filters?: {
+  search?: string;
+  tag?: string;
+  course?: string;
+}) {
   const userId = await requireUserId();
   const where: Record<string, unknown> = { userId };
   if (filters?.search) where.title = { contains: filters.search };
@@ -24,6 +28,7 @@ export async function listNotesAction(filters?: { search?: string; tag?: string;
 }
 
 export async function getNoteAction(id: string) {
+  IdSchema.parse(id);
   const userId = await requireUserId();
   const note = await prisma.studyNote.findFirst({ where: { id, userId } });
   if (!note) throw new Error("NOT_FOUND");
@@ -48,6 +53,7 @@ export async function createNoteAction(input: unknown) {
 }
 
 export async function updateNoteAction(id: string, input: unknown) {
+  IdSchema.parse(id);
   const userId = await requireUserId();
   const data = NoteUpdateSchema.parse(input);
   const result = await prisma.studyNote.updateMany({
@@ -65,6 +71,7 @@ export async function updateNoteAction(id: string, input: unknown) {
 }
 
 export async function deleteNoteAction(id: string) {
+  IdSchema.parse(id);
   const userId = await requireUserId();
   const result = await prisma.studyNote.deleteMany({ where: { id, userId } });
   if (result.count === 0) throw new Error("NOT_FOUND");

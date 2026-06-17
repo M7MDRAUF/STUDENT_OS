@@ -14,6 +14,7 @@ import { updateSettingsAction, testAiConnectionAction } from "./actions";
 type Settings = {
   aiProvider: "OPENAI" | "OLLAMA" | "DISABLED";
   openaiModel: string;
+  openaiApiKey?: string | null;
   ollamaBaseUrl: string;
   ollamaModel: string;
   dailyPlanningStart: string;
@@ -71,7 +72,9 @@ export function SettingsClient({
 
       <TabsContent value="ai" className="space-y-4">
         <Card>
-          <CardHeader><CardTitle className="text-base">Provider</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-base">Provider</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid gap-2 sm:grid-cols-3">
               {(["OPENAI", "OLLAMA", "DISABLED"] as const).map((p) => (
@@ -98,14 +101,40 @@ export function SettingsClient({
                   <Input
                     id="openaiModel"
                     defaultValue={s.openaiModel}
-                    onBlur={(e) => e.target.value !== s.openaiModel && save({ openaiModel: e.target.value })}
+                    onBlur={(e) =>
+                      e.target.value !== s.openaiModel && save({ openaiModel: e.target.value })
+                    }
                   />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="openaiApiKey">Custom OpenAI API Key</Label>
+                  <Input
+                    id="openaiApiKey"
+                    type="password"
+                    placeholder="sk-proj-..."
+                    defaultValue={s.openaiApiKey || ""}
+                    onBlur={(e) =>
+                      e.target.value !== (s.openaiApiKey || "") &&
+                      save({ openaiApiKey: e.target.value || null })
+                    }
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Optional. Enter your personal OpenAI API Key to override the server default.
+                  </p>
+                </div>
                 <div className="rounded-md border bg-muted/50 p-3 text-xs">
-                  {hasOpenAiKey ? (
-                    <span className="flex items-center gap-2"><Check className="h-3 w-3 text-emerald-600" /> API key detected in environment.</span>
+                  {s.openaiApiKey ? (
+                    <span className="flex items-center gap-2">
+                      <Check className="h-3 w-3 text-emerald-600" /> Custom API key set (will override server default).
+                    </span>
+                  ) : hasOpenAiKey ? (
+                    <span className="flex items-center gap-2">
+                      <Check className="h-3 w-3 text-emerald-600" /> API key detected in server environment.
+                    </span>
                   ) : (
-                    <span className="flex items-center gap-2"><X className="h-3 w-3 text-destructive" /> Set <code className="font-mono">OPENAI_API_KEY</code> in your <code>.env</code> file.</span>
+                    <span className="flex items-center gap-2">
+                      <X className="h-3 w-3 text-destructive" /> No API key set. Enter a custom key above or set <code>OPENAI_API_KEY</code> in `.env`.
+                    </span>
                   )}
                 </div>
               </div>
@@ -118,7 +147,9 @@ export function SettingsClient({
                   <Input
                     id="ollamaBaseUrl"
                     defaultValue={s.ollamaBaseUrl}
-                    onBlur={(e) => e.target.value !== s.ollamaBaseUrl && save({ ollamaBaseUrl: e.target.value })}
+                    onBlur={(e) =>
+                      e.target.value !== s.ollamaBaseUrl && save({ ollamaBaseUrl: e.target.value })
+                    }
                   />
                 </div>
                 <div className="space-y-2">
@@ -126,7 +157,9 @@ export function SettingsClient({
                   <Input
                     id="ollamaModel"
                     defaultValue={s.ollamaModel}
-                    onBlur={(e) => e.target.value !== s.ollamaModel && save({ ollamaModel: e.target.value })}
+                    onBlur={(e) =>
+                      e.target.value !== s.ollamaModel && save({ ollamaModel: e.target.value })
+                    }
                   />
                 </div>
               </div>
@@ -134,7 +167,11 @@ export function SettingsClient({
 
             <div className="flex items-center gap-3 pt-2">
               <Button onClick={test} disabled={testing || s.aiProvider === "DISABLED"}>
-                {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                {testing ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Sparkles className="h-4 w-4" />
+                )}
                 Test connection
               </Button>
               {testResult && (
@@ -149,7 +186,9 @@ export function SettingsClient({
 
       <TabsContent value="preferences" className="space-y-4">
         <Card>
-          <CardHeader><CardTitle className="text-base">Daily planning</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-base">Daily planning</CardTitle>
+          </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="start">Start time</Label>
@@ -157,7 +196,10 @@ export function SettingsClient({
                 id="start"
                 type="time"
                 defaultValue={s.dailyPlanningStart}
-                onBlur={(e) => e.target.value !== s.dailyPlanningStart && save({ dailyPlanningStart: e.target.value })}
+                onBlur={(e) =>
+                  e.target.value !== s.dailyPlanningStart &&
+                  save({ dailyPlanningStart: e.target.value })
+                }
               />
             </div>
             <div className="space-y-2">
@@ -166,7 +208,10 @@ export function SettingsClient({
                 id="end"
                 type="time"
                 defaultValue={s.dailyPlanningEnd}
-                onBlur={(e) => e.target.value !== s.dailyPlanningEnd && save({ dailyPlanningEnd: e.target.value })}
+                onBlur={(e) =>
+                  e.target.value !== s.dailyPlanningEnd &&
+                  save({ dailyPlanningEnd: e.target.value })
+                }
               />
             </div>
             <div className="space-y-2">
@@ -187,7 +232,9 @@ export function SettingsClient({
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="text-base">Appearance</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-base">Appearance</CardTitle>
+          </CardHeader>
           <CardContent>
             <div className="grid gap-2 sm:grid-cols-3">
               {(["light", "dark", "system"] as const).map((t) => (

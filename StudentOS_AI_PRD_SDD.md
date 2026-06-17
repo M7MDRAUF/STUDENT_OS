@@ -1623,7 +1623,7 @@ export const TaskCreateSchema = z.object({
   estimatedMinutes: z.number().int().positive().max(1440).optional(),
   course: z.string().max(80).optional(),
   tags: z.array(z.string().max(30)).default([]),
-  energyLevel: z.enum(["LOW", "MEDIUM", "HIGH"]).default("MEDIUM")
+  energyLevel: z.enum(["LOW", "MEDIUM", "HIGH"]).default("MEDIUM"),
 });
 ```
 
@@ -2051,13 +2051,13 @@ Every query must include `userId`.
 Bad:
 
 ```ts
-await prisma.task.findUnique({ where: { id } })
+await prisma.task.findUnique({ where: { id } });
 ```
 
 Good:
 
 ```ts
-await prisma.task.findFirst({ where: { id, userId } })
+await prisma.task.findFirst({ where: { id, userId } });
 ```
 
 ### 22.2 Input Validation
@@ -2611,7 +2611,6 @@ Build StudentOS AI as a polished, secure, AI-powered student operating system wi
 
 ## Appendix 1: Detailed UI Acceptance Criteria
 
-
 - Every page must have a visible title.
 - Every primary action must be obvious.
 - Use consistent card spacing.
@@ -2627,7 +2626,6 @@ Build StudentOS AI as a polished, secure, AI-powered student operating system wi
 
 ## Appendix 2: Detailed Data Access Rules
 
-
 - Never query user-owned records without userId.
 - Never update by id only.
 - Never delete by id only.
@@ -2638,7 +2636,6 @@ Build StudentOS AI as a polished, secure, AI-powered student operating system wi
 ---
 
 ## Appendix 3: Detailed AI Validation Rules
-
 
 - All structured AI output must be validated with Zod.
 - Invalid JSON must trigger one repair attempt.
@@ -2651,7 +2648,6 @@ Build StudentOS AI as a polished, secure, AI-powered student operating system wi
 
 ## Appendix 4: Detailed Responsive Behavior
 
-
 - Desktop: persistent sidebar, multi-column dashboard.
 - Tablet: collapsible sidebar, two-column cards.
 - Mobile: drawer navigation or bottom nav, single-column cards.
@@ -2661,7 +2657,6 @@ Build StudentOS AI as a polished, secure, AI-powered student operating system wi
 ---
 
 ## Appendix 5: Detailed Empty State Copy
-
 
 Tasks: "No tasks yet. Create your first task and let AI plan your day."
 Notes: "No notes yet. Add study notes and turn them into flashcards."
@@ -2673,7 +2668,6 @@ Reports: "No reports yet. Generate your first weekly AI review."
 
 ## Appendix 6: Detailed Error Copy
 
-
 AI unavailable: "AI is unavailable right now. Check your provider settings or try again."
 Ollama offline: "Ollama is not reachable. Make sure Ollama is running and the base URL is correct."
 OpenAI missing key: "OpenAI API key is missing on the server. Add it to your environment variables."
@@ -2683,7 +2677,6 @@ Unauthorized: "You do not have permission to access this item."
 ---
 
 ## Appendix 7: Detailed Test Cases
-
 
 - Creating a task with empty title fails.
 - Creating a task with valid input succeeds.
@@ -2700,7 +2693,6 @@ Unauthorized: "You do not have permission to access this item."
 
 ## Appendix 8: Detailed Performance Checklist
 
-
 - Use database indexes defined in Prisma schema.
 - Avoid fetching all historical records for dashboard when month/week data is enough.
 - Paginate large lists.
@@ -2711,7 +2703,6 @@ Unauthorized: "You do not have permission to access this item."
 ---
 
 ## Appendix 9: Detailed Security Checklist
-
 
 - Enforce auth on server, not only client.
 - Use secure cookies.
@@ -2725,7 +2716,6 @@ Unauthorized: "You do not have permission to access this item."
 ---
 
 ## Appendix 10: Detailed GitHub Polish Checklist
-
 
 - Add a professional README.
 - Add screenshots.

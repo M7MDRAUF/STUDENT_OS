@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -20,7 +21,7 @@ import { EmptyState } from "@/components/layout/page-header";
 import { cn, startOfDay } from "@/lib/utils";
 import { createHabitAction, deleteHabitAction, toggleHabitLogAction } from "./actions";
 
-type HabitLog = { date: Date; completed: boolean };
+type HabitLog = { date: Date; completed: boolean; count?: number };
 type Habit = {
   id: string;
   name: string;
@@ -101,9 +102,16 @@ export function HabitsClient({ initialHabits }: { initialHabits: Habit[] }) {
       <div className="flex justify-end">
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button><Plus className="h-4 w-4" /> New habit</Button>
+            <Button>
+              <Plus className="h-4 w-4" /> New habit
+            </Button>
           </DialogTrigger>
-          <NewHabitDialog onDone={() => { setOpen(false); router.refresh(); }} />
+          <NewHabitDialog
+            onDone={() => {
+              setOpen(false);
+              router.refresh();
+            }}
+          />
         </Dialog>
       </div>
 
@@ -112,15 +120,21 @@ export function HabitsClient({ initialHabits }: { initialHabits: Habit[] }) {
           icon={Flame}
           title="No habits yet"
           description="Start with one small daily habit. Consistency compounds."
-          action={<Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> New habit</Button>}
+          action={
+            <Button onClick={() => setOpen(true)}>
+              <Plus className="h-4 w-4" /> New habit
+            </Button>
+          }
         />
       ) : (
         <div className="space-y-3">
           {habits.map((h) => {
             const streak = computeStreak(h.logs);
             const logMap = new Map(h.logs.map((l) => [startOfDay(l.date).getTime(), l.completed]));
-            const last30Done = h.logs.filter((l) => l.completed).length;
-            const completion = Math.round((last30Done / 14) * 100);
+            const doneCount14d = h.logs
+              .filter((l) => l.completed)
+              .reduce((sum, l) => sum + (l.count || 1), 0);
+            const completion = Math.round((doneCount14d / (14 * (h.targetCount || 1))) * 100);
             return (
               <Card key={h.id}>
                 <CardContent className="p-4">
@@ -133,11 +147,18 @@ export function HabitsClient({ initialHabits }: { initialHabits: Habit[] }) {
                         </Badge>
                         <Badge variant="outline">{h.frequency}</Badge>
                       </div>
-                      {h.description && <p className="text-sm text-muted-foreground">{h.description}</p>}
+                      {h.description && (
+                        <p className="text-sm text-muted-foreground">{h.description}</p>
+                      )}
                     </div>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground">
                       <span>{completion}% of 14d</span>
-                      <Button variant="ghost" size="icon" onClick={() => handleDelete(h.id)} aria-label="Delete">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDelete(h.id)}
+                        aria-label="Delete"
+                      >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
@@ -199,6 +220,7 @@ function NewHabitDialog({ onDone }: { onDone: () => void }) {
     <DialogContent>
       <DialogHeader>
         <DialogTitle>New habit</DialogTitle>
+        <DialogDescription>Create a new habit to track your daily goals.</DialogDescription>
       </DialogHeader>
       <form onSubmit={onSubmit} className="space-y-3">
         <div className="space-y-2">
@@ -212,7 +234,14 @@ function NewHabitDialog({ onDone }: { onDone: () => void }) {
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-2">
             <Label htmlFor="targetCount">Target / day</Label>
-            <Input id="targetCount" name="targetCount" type="number" min={1} max={7} defaultValue={1} />
+            <Input
+              id="targetCount"
+              name="targetCount"
+              type="number"
+              min={1}
+              max={7}
+              defaultValue={1}
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="color">Color</Label>
@@ -220,7 +249,9 @@ function NewHabitDialog({ onDone }: { onDone: () => void }) {
           </div>
         </div>
         <DialogFooter>
-          <Button type="submit" disabled={submitting}>{submitting ? "Saving..." : "Create"}</Button>
+          <Button type="submit" disabled={submitting}>
+            {submitting ? "Saving..." : "Create"}
+          </Button>
         </DialogFooter>
       </form>
     </DialogContent>

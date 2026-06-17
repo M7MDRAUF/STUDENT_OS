@@ -42,7 +42,8 @@ export default function LandingPage() {
             <Brain className="h-3 w-3" /> OpenAI + Ollama local AI
           </div>
           <h1 className="text-balance text-5xl font-bold tracking-tight sm:text-6xl">
-            Your <span className="gradient-text">AI-powered</span> operating system for student life.
+            Your <span className="gradient-text">AI-powered</span> operating system for student
+            life.
           </h1>
           <p className="mt-6 text-balance text-lg text-muted-foreground">
             Plan your day, study smarter, track habits, manage money, and get weekly AI insights —
@@ -88,8 +89,8 @@ export default function LandingPage() {
               <Lock className="mb-3 h-8 w-8 text-primary" />
               <h2 className="text-3xl font-bold">Cloud or local. Your choice.</h2>
               <p className="mt-3 text-muted-foreground">
-                Use OpenAI for top quality, or switch to local Ollama and keep every note, task,
-                and AI generation on your own machine.
+                Use OpenAI for top quality, or switch to local Ollama and keep every note, task, and
+                AI generation on your own machine.
               </p>
             </div>
             <ul className="space-y-3">

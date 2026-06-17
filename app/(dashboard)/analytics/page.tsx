@@ -18,11 +18,7 @@ export default async function AnalyticsPage() {
       {result.ok ? (
         <AnalyticsClient data={result.data} />
       ) : (
-        <EmptyState
-          icon={BarChart3}
-          title="Could not load analytics"
-          description={result.error}
-        />
+        <EmptyState icon={BarChart3} title="Could not load analytics" description={result.error} />
       )}
     </div>
   );

@@ -6,21 +6,26 @@ description: Use this skill whenever planning or writing tests, creating mocked 
 # QA Testing Expert Skill
 
 ## Related Claude Code Agent
+
 Use this skill with the `qa-test-engineer` agent when possible. If the agent is not explicitly invoked, apply this skill directly.
 
 ## Mission
+
 Prove StudentOS AI works through unit, component, integration, and E2E tests.
 
 ## When To Use This Skill
+
 Use this skill whenever planning or writing tests, creating mocked AI providers, validating flows, preventing regressions, or defining test coverage for StudentOS AI.
 
 ## Required Inputs
+
 - The user's immediate task or problem.
 - Relevant files, routes, schema, components, or PRD/SDD sections.
 - Existing constraints, errors, or acceptance criteria.
 - Target milestone if known: MVP, V1, future, or polish.
 
 ## Expert Workflow
+
 1. Identify critical behavior and risk.
 2. Choose unit/component/E2E coverage level.
 3. Mock OpenAI/Ollama providers by default.
@@ -28,6 +33,7 @@ Use this skill whenever planning or writing tests, creating mocked AI providers,
 5. Run tests, typecheck, lint, and document remaining gaps.
 
 ## Quality Gates
+
 - Tests do not call real AI in CI.
 - Security boundaries are tested.
 - Critical formulas have unit tests.
@@ -35,6 +41,7 @@ Use this skill whenever planning or writing tests, creating mocked AI providers,
 - Tests are deterministic.
 
 ## Deliverables
+
 - Test plan
 - Unit tests
 - Component tests
@@ -43,6 +50,7 @@ Use this skill whenever planning or writing tests, creating mocked AI providers,
 - Coverage gap list
 
 ## Execution Rules
+
 - Start by identifying the exact scope of the request.
 - Check existing project files before proposing large changes.
 - Prefer incremental implementation steps.
@@ -51,8 +59,8 @@ Use this skill whenever planning or writing tests, creating mocked AI providers,
 - If coding is required, include exact files and verification commands.
 - If reviewing, separate blocking issues from improvements.
 
-
 ## StudentOS AI Global Constraints
+
 - Always align with `StudentOS_AI_PRD_SDD.md` when it exists.
 - Prefer production-grade simplicity over unnecessary architecture.
 - Do not hardcode secrets.
@@ -62,6 +70,7 @@ Use this skill whenever planning or writing tests, creating mocked AI providers,
 - Add or update tests when behavior changes.
 
 ## Standard Response Template
+
 ```md
 # Result
 
@@ -81,9 +90,10 @@ Use this skill whenever planning or writing tests, creating mocked AI providers,
 ```
 
 ## Stop Conditions
+
 Stop and ask for clarification only when:
+
 - Required product behavior conflicts with the PRD/SDD.
 - A destructive operation could delete user data or secrets.
 - A security decision requires explicit owner approval.
-Otherwise, make the best production-grade assumption and document it.
-
+  Otherwise, make the best production-grade assumption and document it.

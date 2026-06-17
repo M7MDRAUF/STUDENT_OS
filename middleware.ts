@@ -7,7 +7,7 @@ const AUTH_API_PREFIX = "/api/auth";
 export default auth((req) => {
   const { pathname } = req.nextUrl;
 
-  if (pathname.startsWith(AUTH_API_PREFIX) || pathname.startsWith("/_next")) {
+  if (pathname.startsWith(AUTH_API_PREFIX)) {
     return NextResponse.next();
   }
 

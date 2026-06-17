@@ -87,5 +87,15 @@ export function relativeDay(d: Date | string | null | undefined): string {
 
 export function isOverdue(d: Date | string | null | undefined): boolean {
   if (!d) return false;
-  return new Date(d).getTime() < Date.now();
+  return startOfDay(new Date()).getTime() > startOfDay(new Date(d)).getTime();
+}
+
+export function toNum(v: unknown): number {
+  if (v === null || v === undefined) return 0;
+  if (typeof v === "number") return v;
+  if (typeof v === "string") return parseFloat(v) || 0;
+  if (v && typeof v === "object" && "toString" in v) {
+    return parseFloat((v as { toString(): string }).toString()) || 0;
+  }
+  return 0;
 }

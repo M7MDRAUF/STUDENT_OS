@@ -18,16 +18,27 @@ build
 *.db-journal
 prisma/dev.db
 prisma/dev.db-journal
-
+.claude/
+AGENTS.md
 # logs
 *.log
 npm-debug.log*
-
+BUGS.md
+AGENTS.md
+CLAUDE.md
 # editor
 .vscode
 .idea
 .DS_Store
-
+studentos-claude-agents-17-30-manifest.json
+studentos-claude-agents-manifest.json
+studentos-claude-skills-17-30-manifest.json
+studentos-claude-skills-manifest.json
+studentos-claude-agents-manifest.json
 # tests
 coverage
 .vitest
+
+# specific items
+.context/
+tsconfig.tsbuildinfo

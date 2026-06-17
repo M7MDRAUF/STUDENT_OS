@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { listFlashcardsAction, reviewFlashcardAction } from "./actions";
 
 type Deck = { id: string | null; title: string; count: number; dueCount: number };
-type Card = { id: string; front: string; back: string };
+type FlashcardItemData = { id: string; front: string; back: string };
 
 export function FlashcardsClient({
   decks,
@@ -20,10 +20,10 @@ export function FlashcardsClient({
 }: {
   decks: Deck[];
   initialDeckId: string | null;
-  initialCards: Card[];
+  initialCards: FlashcardItemData[];
 }) {
   const [activeId, setActiveId] = React.useState<string | null>(initialDeckId);
-  const [cards, setCards] = React.useState<Card[]>(initialCards);
+  const [cards, setCards] = React.useState<FlashcardItemData[]>(initialCards);
   const [idx, setIdx] = React.useState(0);
   const [revealed, setRevealed] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
@@ -100,15 +100,19 @@ export function FlashcardsClient({
             <CardContent className="p-8 text-center">
               <h3 className="text-xl font-semibold">Session complete</h3>
               <p className="mt-1 text-sm text-muted-foreground">Reviewed {cards.length} cards.</p>
-              <Button className="mt-4" onClick={() => loadDeck(activeId)}>Reload deck</Button>
+              <Button className="mt-4" onClick={() => loadDeck(activeId)}>
+                Reload deck
+              </Button>
             </CardContent>
           </Card>
         ) : (
           <div className="space-y-4">
             <div className="space-y-1">
               <div className="flex justify-between text-xs text-muted-foreground">
-                <span>Card {idx + 1} of {cards.length}</span>
-                <span>{Math.round(((idx) / cards.length) * 100)}%</span>
+                <span>
+                  Card {idx + 1} of {cards.length}
+                </span>
+                <span>{Math.round((idx / cards.length) * 100)}%</span>
               </div>
               <Progress value={(idx / cards.length) * 100} />
             </div>
@@ -118,7 +122,9 @@ export function FlashcardsClient({
                 <div className="text-lg font-medium">{current.front}</div>
                 {revealed && (
                   <>
-                    <div className="border-t pt-4 text-xs uppercase text-muted-foreground">Back</div>
+                    <div className="border-t pt-4 text-xs uppercase text-muted-foreground">
+                      Back
+                    </div>
                     <div className="whitespace-pre-wrap text-base">{current.back}</div>
                   </>
                 )}

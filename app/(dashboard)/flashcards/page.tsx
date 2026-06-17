@@ -12,9 +12,17 @@ export default async function FlashcardsPage() {
 
   return (
     <div>
-      <PageHeader title="Flashcards" description="Spaced repetition. Quality 0 = forgot, 5 = perfect." />
+      <PageHeader
+        title="Flashcards"
+        description="Spaced repetition. Quality 0 = forgot, 5 = perfect."
+      />
       <FlashcardsClient
-        decks={decks.map((d) => ({ id: d.id, title: d.title, count: d.count, dueCount: d.dueCount }))}
+        decks={decks.map((d) => ({
+          id: d.id,
+          title: d.title,
+          count: d.count,
+          dueCount: d.dueCount,
+        }))}
         initialDeckId={firstDeck?.id ?? null}
         initialCards={cards.map((c) => ({ id: c.id, front: c.front, back: c.back }))}
       />

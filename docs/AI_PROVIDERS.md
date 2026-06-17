@@ -4,11 +4,11 @@ StudentOS AI is built on a unified provider abstraction (`lib/ai/factory.ts`). Y
 
 ## Provider Matrix
 
-| Provider | Cost | Privacy | Setup | Best for |
-| --- | --- | --- | --- | --- |
-| **OpenAI** | Pay-per-token | Cloud | API key | Highest quality, fastest |
-| **Ollama** | Free | 100% local | Install + pull model | Privacy, offline use |
-| **Disabled** | Free | N/A | None | Demos, AI-free deployments |
+| Provider     | Cost          | Privacy    | Setup                | Best for                   |
+| ------------ | ------------- | ---------- | -------------------- | -------------------------- |
+| **OpenAI**   | Pay-per-token | Cloud      | API key              | Highest quality, fastest   |
+| **Ollama**   | Free          | 100% local | Install + pull model | Privacy, offline use       |
+| **Disabled** | Free          | N/A        | None                 | Demos, AI-free deployments |
 
 ## Switching Providers
 
@@ -75,23 +75,23 @@ Or pick **Disabled** in Settings.
 
 When AI is disabled, the provider factory returns a `DisabledClient` whose methods throw a typed `AiDisabledError`. Each AI-powered surface catches that error and renders an inline notice instead of crashing:
 
-| Feature | Disabled UX |
-| --- | --- |
-| Planner — Generate Daily Plan | Button shows "AI not configured" tooltip; manual planning still works. |
-| Notes — Summarize | Banner: *"Enable an AI provider in Settings to summarize notes."* |
-| Flashcards — Generate | Generation form hidden; manual card creation unaffected. |
-| Quizzes — Generate | Generation form hidden; manually authored quizzes remain. |
-| Reports — Weekly Insights | Statistics still compute; the AI commentary block shows the disabled notice. |
+| Feature                       | Disabled UX                                                                  |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| Planner — Generate Daily Plan | Button shows "AI not configured" tooltip; manual planning still works.       |
+| Notes — Summarize             | Banner: _"Enable an AI provider in Settings to summarize notes."_            |
+| Flashcards — Generate         | Generation form hidden; manual card creation unaffected.                     |
+| Quizzes — Generate            | Generation form hidden; manually authored quizzes remain.                    |
+| Reports — Weekly Insights     | Statistics still compute; the AI commentary block shows the disabled notice. |
 
 Every non-AI module (Tasks, Habits, Finance, Analytics, etc.) is **fully functional** in Disabled mode.
 
 ## Choosing a Model
 
-| Use case | Suggested OpenAI | Suggested Ollama |
-| --- | --- | --- |
-| Cheap + fast | `gpt-4o-mini` | `llama3.1` (8B) |
-| Higher quality | `gpt-4o` | `llama3.1:70b`, `qwen2.5:14b` |
-| Smallest local | — | `phi3:mini` |
+| Use case       | Suggested OpenAI | Suggested Ollama              |
+| -------------- | ---------------- | ----------------------------- |
+| Cheap + fast   | `gpt-4o-mini`    | `llama3.1` (8B)               |
+| Higher quality | `gpt-4o`         | `llama3.1:70b`, `qwen2.5:14b` |
+| Smallest local | —                | `phi3:mini`                   |
 
 ## Troubleshooting
 

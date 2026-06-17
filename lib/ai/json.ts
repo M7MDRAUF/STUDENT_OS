@@ -19,46 +19,75 @@ export function extractJson(raw: string): unknown {
       // continue
     }
   }
-  // Find first { ... } or [ ... ]
-  const firstObj = raw.indexOf("{");
-  const firstArr = raw.indexOf("[");
-  const start =
-    firstObj === -1
-      ? firstArr
-      : firstArr === -1
-        ? firstObj
-        : Math.min(firstObj, firstArr);
-  if (start === -1) throw new Error("No JSON found in AI response");
-  const openChar = raw[start];
-  const closeChar = openChar === "{" ? "}" : "]";
-  let depth = 0;
-  let inStr = false;
-  let esc = false;
-  for (let i = start; i < raw.length; i++) {
-    const c = raw[i];
-    if (esc) {
-      esc = false;
-      continue;
+
+  // Find balanced blocks starting with { or [
+  let searchStart = 0;
+  while (searchStart < raw.length) {
+    const firstObj = raw.indexOf("{", searchStart);
+    const firstArr = raw.indexOf("[", searchStart);
+    
+    let start = -1;
+    if (firstObj !== -1 && firstArr !== -1) {
+      start = Math.min(firstObj, firstArr);
+    } else if (firstObj !== -1) {
+      start = firstObj;
+    } else if (firstArr !== -1) {
+      start = firstArr;
     }
-    if (c === "\\") {
-      esc = true;
-      continue;
+
+    if (start === -1) {
+      break;
     }
-    if (c === '"') {
-      inStr = !inStr;
-      continue;
-    }
-    if (inStr) continue;
-    if (c === openChar) depth++;
-    else if (c === closeChar) {
-      depth--;
-      if (depth === 0) {
-        const candidate = raw.slice(start, i + 1);
-        return JSON.parse(candidate);
+
+    const openChar = raw[start];
+    const closeChar = openChar === "{" ? "}" : "]";
+    let depth = 0;
+    let inStr = false;
+    let esc = false;
+    let foundBalanced = false;
+    let blockEnd = -1;
+
+    for (let i = start; i < raw.length; i++) {
+      const c = raw[i];
+      if (esc) {
+        esc = false;
+        continue;
+      }
+      if (c === "\\") {
+        esc = true;
+        continue;
+      }
+      if (c === '"') {
+        inStr = !inStr;
+        continue;
+      }
+      if (inStr) continue;
+      if (c === openChar) {
+        depth++;
+      } else if (c === closeChar) {
+        depth--;
+        if (depth === 0) {
+          foundBalanced = true;
+          blockEnd = i;
+          break;
+        }
       }
     }
+
+    if (foundBalanced && blockEnd !== -1) {
+      const candidate = raw.slice(start, blockEnd + 1);
+      try {
+        return JSON.parse(candidate);
+      } catch {
+        // This candidate block was not valid JSON, continue search
+      }
+    }
+
+    // Move search start forward to look for next candidate
+    searchStart = start + 1;
   }
-  throw new Error("Unbalanced JSON in AI response");
+
+  throw new Error("No JSON found in AI response");
 }
 
 /**
@@ -74,7 +103,11 @@ export async function generateValidatedJson<S extends ZodTypeAny>(
     temperature?: number;
     maxTokens?: number;
   },
-): Promise<{ data: z.infer<S>; raw: string; usage?: { promptTokens?: number; completionTokens?: number } }> {
+): Promise<{
+  data: z.infer<S>;
+  raw: string;
+  usage?: { promptTokens?: number; completionTokens?: number };
+}> {
   const first = await client.generateText({ ...args, responseFormat: "json" });
   try {
     const parsed = extractJson(first.text);

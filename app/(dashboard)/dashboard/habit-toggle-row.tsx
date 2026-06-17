@@ -4,9 +4,17 @@ import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toggleHabitLogAction } from "../habits/actions";
 
-export function HabitToggleRow({ habit }: { habit: { id: string; name: string; completedToday: boolean } }) {
+export function HabitToggleRow({
+  habit,
+}: {
+  habit: { id: string; name: string; completedToday: boolean };
+}) {
   const [done, setDone] = React.useState(habit.completedToday);
   const [pending, startTransition] = React.useTransition();
+
+  React.useEffect(() => {
+    setDone(habit.completedToday);
+  }, [habit.completedToday]);
 
   function handle(v: boolean) {
     setDone(v);
@@ -22,7 +30,12 @@ export function HabitToggleRow({ habit }: { habit: { id: string; name: string; c
 
   return (
     <li className="flex items-center gap-2 text-sm">
-      <Checkbox checked={done} disabled={pending} onCheckedChange={(v) => handle(!!v)} aria-label={habit.name} />
+      <Checkbox
+        checked={done}
+        disabled={pending}
+        onCheckedChange={(v) => handle(!!v)}
+        aria-label={habit.name}
+      />
       <span className={done ? "text-muted-foreground line-through" : ""}>{habit.name}</span>
     </li>
   );

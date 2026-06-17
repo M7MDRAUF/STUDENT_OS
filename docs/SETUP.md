@@ -5,7 +5,7 @@
 - **Node.js 18+** (20 LTS recommended) — <https://nodejs.org>
 - **npm 9+** (ships with Node)
 - **Git**
-- *(Optional, for local AI)* **Ollama** — <https://ollama.com/download>
+- _(Optional, for local AI)_ **Ollama** — <https://ollama.com/download>
 
 Check versions:
 
@@ -32,16 +32,16 @@ cp .env.example .env
 
 Open `.env` and set each variable:
 
-| Variable | Required | Notes |
-| --- | --- | --- |
-| `DATABASE_URL` | Yes | Defaults to `file:./dev.db`. SQLite needs no server. |
-| `AUTH_SECRET` | Yes | Generate with `openssl rand -base64 32`. |
-| `NEXTAUTH_URL` | Yes | `http://localhost:3000` for dev. |
-| `OPENAI_API_KEY` | If using OpenAI | Server-only; never sent to the browser. |
-| `DEFAULT_AI_PROVIDER` | Yes | `OPENAI` / `OLLAMA` / `DISABLED`. |
-| `DEFAULT_OPENAI_MODEL` | Optional | e.g. `gpt-4o-mini`. |
-| `DEFAULT_OLLAMA_BASE_URL` | Optional | `http://localhost:11434`. |
-| `DEFAULT_OLLAMA_MODEL` | Optional | `llama3.1` recommended. |
+| Variable                  | Required        | Notes                                                |
+| ------------------------- | --------------- | ---------------------------------------------------- |
+| `DATABASE_URL`            | Yes             | Defaults to `file:./dev.db`. SQLite needs no server. |
+| `AUTH_SECRET`             | Yes             | Generate with `openssl rand -base64 32`.             |
+| `NEXTAUTH_URL`            | Yes             | `http://localhost:3000` for dev.                     |
+| `OPENAI_API_KEY`          | If using OpenAI | Server-only; never sent to the browser.              |
+| `DEFAULT_AI_PROVIDER`     | Yes             | `OPENAI` / `OLLAMA` / `DISABLED`.                    |
+| `DEFAULT_OPENAI_MODEL`    | Optional        | e.g. `gpt-4o-mini`.                                  |
+| `DEFAULT_OLLAMA_BASE_URL` | Optional        | `http://localhost:11434`.                            |
+| `DEFAULT_OLLAMA_MODEL`    | Optional        | `llama3.1` recommended.                              |
 
 ## 3. Database
 

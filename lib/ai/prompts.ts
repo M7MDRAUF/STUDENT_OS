@@ -9,34 +9,36 @@ export function plannerUserPrompt(args: {
   energyLevel: string;
   userInstruction?: string;
   tasksJson: string;
+  focusBlocks?: number;
 }): string {
   return `Create a realistic daily plan using ONLY the tasks below.
-
-Rules:
-- Use only the tasks provided. Never invent tasks.
-- Prioritize urgent due dates and high-priority items.
-- Insert short breaks roughly every ${args.breakEveryMinutes} minutes.
-- Stay strictly within available hours ${args.startTime}-${args.endTime}.
-- If there isn't enough time for all tasks, list the leftover task IDs in "unscheduledTaskIds".
-- "focusTaskId" should be the single most important task ID, or null.
-- Return ONE JSON object matching this schema EXACTLY:
-
-{
-  "overview": "string",
-  "focusTaskId": "string|null",
-  "schedule": [
-    { "start": "HH:mm", "end": "HH:mm", "type": "TASK|BREAK|REVIEW|BUFFER", "title": "string", "taskId": "string|null", "reason": "string" }
-  ],
-  "unscheduledTaskIds": ["string"],
-  "risks": ["string"],
-  "tips": ["string"]
-}
-
-User energy today: ${args.energyLevel}
-${args.userInstruction ? `User instruction: ${args.userInstruction}` : ""}
-
-Tasks JSON:
-${args.tasksJson}`;
+ 
+ Rules:
+ - Use only the tasks provided. Never invent tasks.
+ - Prioritize urgent due dates and high-priority items.
+ - Insert short breaks roughly every ${args.breakEveryMinutes} minutes.
+ - Stay strictly within available hours ${args.startTime}-${args.endTime}.
+ - If there isn't enough time for all tasks, list the leftover task IDs in "unscheduledTaskIds".
+ - "focusTaskId" should be the single most important task ID, or null.
+ - Return ONE JSON object matching this schema EXACTLY:
+ 
+ {
+   "overview": "string",
+   "focusTaskId": "string|null",
+   "schedule": [
+     { "start": "HH:mm", "end": "HH:mm", "type": "TASK|BREAK|REVIEW|BUFFER", "title": "string", "taskId": "string|null", "reason": "string" }
+   ],
+   "unscheduledTaskIds": ["string"],
+   "risks": ["string"],
+   "tips": ["string"]
+ }
+ 
+ User energy today: ${args.energyLevel}
+ ${args.focusBlocks ? `Target number of focus blocks: ${args.focusBlocks}` : ""}
+ ${args.userInstruction ? `User instruction: ${args.userInstruction}` : ""}
+ 
+ Tasks JSON:
+ ${args.tasksJson}`;
 }
 
 export const NOTE_SUMMARY_SYSTEM = `You are StudentOS AI, an expert study assistant. Summarize study notes accurately. Do not add facts not found in the note. Return valid JSON only.`;

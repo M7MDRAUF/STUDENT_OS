@@ -6,7 +6,10 @@ export const metadata = { title: "New note" };
 export default function NewNotePage() {
   return (
     <div>
-      <PageHeader title="New note" description="Capture content in Markdown. AI can summarize it later." />
+      <PageHeader
+        title="New note"
+        description="Capture content in Markdown. AI can summarize it later."
+      />
       <NoteNewClient />
     </div>
   );

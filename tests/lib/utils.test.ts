@@ -1,12 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  parseTags,
-  stringifyTags,
-  isOverdue,
-  relativeDay,
-  clamp,
-  safeJson,
-} from "@/lib/utils";
+import { parseTags, stringifyTags, isOverdue, relativeDay, clamp, safeJson } from "@/lib/utils";
 
 describe("parseTags", () => {
   it('parses ["a","b"]', () => {
@@ -51,8 +44,14 @@ describe("isOverdue", () => {
     expect(isOverdue(undefined)).toBe(false);
   });
 
-  it("returns true for past date", () => {
-    expect(isOverdue(new Date(Date.now() - 60_000))).toBe(true);
+  it("returns true for past date (yesterday or older)", () => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    expect(isOverdue(yesterday)).toBe(true);
+  });
+
+  it("returns false for today's date even if in the past", () => {
+    expect(isOverdue(new Date(Date.now() - 60_000))).toBe(false);
   });
 
   it("returns false for future date", () => {

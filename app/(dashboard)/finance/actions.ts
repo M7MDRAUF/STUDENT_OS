@@ -6,17 +6,9 @@ import {
   TransactionCreateSchema,
   TransactionUpdateSchema,
   BudgetCreateSchema,
+  IdSchema,
 } from "@/lib/validations";
-import { startOfMonth, endOfMonth } from "@/lib/utils";
-
-function toNum(v: unknown): number {
-  if (v === null || v === undefined) return 0;
-  if (typeof v === "number") return v;
-  if (typeof v === "string") return parseFloat(v) || 0;
-  // Decimal-like
-  const s = (v as { toString(): string }).toString();
-  return parseFloat(s) || 0;
-}
+import { startOfMonth, endOfMonth, toNum } from "@/lib/utils";
 
 export async function listTransactionsAction(filters?: {
   month?: Date | string;
@@ -58,6 +50,7 @@ export async function createTransactionAction(input: unknown) {
 }
 
 export async function updateTransactionAction(id: string, input: unknown) {
+  IdSchema.parse(id);
   const userId = await requireUserId();
   const data = TransactionUpdateSchema.parse(input);
   const result = await prisma.transaction.updateMany({
@@ -76,6 +69,7 @@ export async function updateTransactionAction(id: string, input: unknown) {
 }
 
 export async function deleteTransactionAction(id: string) {
+  IdSchema.parse(id);
   const userId = await requireUserId();
   const result = await prisma.transaction.deleteMany({ where: { id, userId } });
   if (result.count === 0) throw new Error("NOT_FOUND");
@@ -101,14 +95,17 @@ export async function upsertBudgetAction(input: unknown) {
     update: { monthlyLimit: data.monthlyLimit },
   });
   revalidatePath("/finance");
+  revalidatePath("/dashboard");
   return budget.id;
 }
 
 export async function deleteBudgetAction(id: string) {
+  IdSchema.parse(id);
   const userId = await requireUserId();
   const result = await prisma.budget.deleteMany({ where: { id, userId } });
   if (result.count === 0) throw new Error("NOT_FOUND");
   revalidatePath("/finance");
+  revalidatePath("/dashboard");
 }
 
 export async function getFinanceSummaryAction(month?: Date | string) {

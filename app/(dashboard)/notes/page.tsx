@@ -16,18 +16,22 @@ export default async function NotesPage() {
         description="Capture lectures, ideas, and references. AI can summarize and quiz you."
         action={
           <Button asChild>
-            <Link href="/notes/new"><Plus className="h-4 w-4" /> New note</Link>
+            <Link href="/notes/new">
+              <Plus className="h-4 w-4" /> New note
+            </Link>
           </Button>
         }
       />
-      <NotesClient initialNotes={notes.map((n) => ({
-        id: n.id,
-        title: n.title,
-        contentMarkdown: n.contentMarkdown,
-        tags: n.tags,
-        updatedAt: n.updatedAt,
-        course: n.course,
-      }))} />
+      <NotesClient
+        initialNotes={notes.map((n) => ({
+          id: n.id,
+          title: n.title,
+          contentMarkdown: n.contentMarkdown,
+          tags: n.tags,
+          updatedAt: n.updatedAt,
+          course: n.course,
+        }))}
+      />
     </div>
   );
 }

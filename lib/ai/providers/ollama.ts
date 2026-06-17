@@ -3,9 +3,13 @@ import { AiUnavailableError, type AiProviderClient, type GenerateTextOptions } f
 export function createOllamaProvider(baseUrl: string, model: string): AiProviderClient {
   const url = baseUrl.replace(/\/+$/, "");
 
-  async function callOllama(body: object, signal?: AbortSignal): Promise<Response> {
+  async function callOllama(
+    endpoint: string,
+    body: object,
+    signal?: AbortSignal,
+  ): Promise<Response> {
     try {
-      return await fetch(`${url}/api/generate`, {
+      return await fetch(`${url}${endpoint}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -13,10 +17,7 @@ export function createOllamaProvider(baseUrl: string, model: string): AiProvider
       });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      throw new AiUnavailableError(
-        `Ollama is not reachable at ${url}. ${msg}`,
-        "OLLAMA_OFFLINE",
-      );
+      throw new AiUnavailableError(`Ollama is not reachable at ${url}. ${msg}`, "OLLAMA_OFFLINE");
     }
   }
 
@@ -24,14 +25,17 @@ export function createOllamaProvider(baseUrl: string, model: string): AiProvider
     name: "ollama",
     model,
     async generateText(opts: GenerateTextOptions) {
-      const fullPrompt = `${opts.system}\n\n${opts.prompt}`;
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 120_000);
       try {
         const res = await callOllama(
+          "/api/chat",
           {
             model,
-            prompt: fullPrompt,
+            messages: [
+              ...(opts.system ? [{ role: "system", content: opts.system }] : []),
+              { role: "user", content: opts.prompt },
+            ],
             stream: false,
             options: {
               temperature: opts.temperature ?? 0.4,
@@ -55,18 +59,17 @@ export function createOllamaProvider(baseUrl: string, model: string): AiProvider
           );
         }
         const data = (await res.json()) as {
-          response?: string;
+          message?: { content?: string };
           prompt_eval_count?: number;
           eval_count?: number;
         };
         return {
-          text: data.response ?? "",
+          text: data.message?.content ?? "",
           raw: data,
           usage: {
             promptTokens: data.prompt_eval_count,
             completionTokens: data.eval_count,
-            totalTokens:
-              (data.prompt_eval_count ?? 0) + (data.eval_count ?? 0) || undefined,
+            totalTokens: (data.prompt_eval_count ?? 0) + (data.eval_count ?? 0) || undefined,
           },
         };
       } finally {

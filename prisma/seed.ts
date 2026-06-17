@@ -15,11 +15,7 @@ function daysFromNow(n: number, h = 18): Date {
   d.setHours(h, 0, 0, 0);
   return d;
 }
-function startOfDay(d: Date): Date {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x;
-}
+import { startOfDay } from "../lib/utils";
 
 async function main() {
   console.log("Seeding StudentOS AI dev database...");

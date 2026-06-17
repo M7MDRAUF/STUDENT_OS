@@ -22,7 +22,11 @@ export default async function FinancePage() {
           description: t.description,
           date: t.date,
         }))}
-        initialBudgets={budgets.map((b) => ({ id: b.id, category: b.category, monthlyLimit: b.monthlyLimit }))}
+        initialBudgets={budgets.map((b) => ({
+          id: b.id,
+          category: b.category,
+          monthlyLimit: b.monthlyLimit,
+        }))}
         summary={summary}
       />
     </div>

@@ -1,15 +1,8 @@
 "use server";
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/auth";
-import { startOfDay, startOfMonth, endOfMonth, clamp } from "@/lib/utils";
+import { startOfDay, startOfMonth, endOfMonth, clamp, toNum } from "@/lib/utils";
 import { computeProductivityScore } from "@/lib/analytics";
-
-function toNum(v: unknown): number {
-  if (v === null || v === undefined) return 0;
-  if (typeof v === "number") return v;
-  if (typeof v === "string") return parseFloat(v) || 0;
-  return parseFloat((v as { toString(): string }).toString()) || 0;
-}
 
 export interface AnalyticsData {
   productivity7d: number;
@@ -40,7 +33,9 @@ export interface AnalyticsData {
   quizzesThisMonth: number;
 }
 
-export async function loadAnalyticsAction(): Promise<{ ok: true; data: AnalyticsData } | { ok: false; error: string }> {
+export async function loadAnalyticsAction(): Promise<
+  { ok: true; data: AnalyticsData } | { ok: false; error: string }
+> {
   try {
     const userId = await requireUserId();
     const now = new Date();
@@ -93,7 +88,12 @@ export async function loadAnalyticsAction(): Promise<{ ok: true; data: Analytics
 
       // All completed tasks with duration for avg calculation (30d)
       prisma.task.findMany({
-        where: { userId, status: "DONE", completedAt: { gte: since30 }, estimatedMinutes: { not: null } },
+        where: {
+          userId,
+          status: "DONE",
+          completedAt: { gte: since30 },
+          estimatedMinutes: { not: null },
+        },
         select: { estimatedMinutes: true },
       }),
 
@@ -139,14 +139,26 @@ export async function loadAnalyticsAction(): Promise<{ ok: true; data: Analytics
     for (let i = 0; i < 7; i++) {
       const d = new Date(since7);
       d.setDate(d.getDate() + i);
-      const key = d.toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" });
+      const key = d.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "numeric",
+        day: "numeric",
+      });
       dayMap[key] = { completed: 0, created: 0 };
     }
     for (const t of tasks7d) {
-      const createdKey = new Date(t.createdAt).toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" });
+      const createdKey = new Date(t.createdAt).toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "numeric",
+        day: "numeric",
+      });
       if (dayMap[createdKey]) dayMap[createdKey].created++;
       if (t.status === "DONE" && t.completedAt) {
-        const doneKey = new Date(t.completedAt).toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" });
+        const doneKey = new Date(t.completedAt).toLocaleDateString("en-US", {
+          weekday: "short",
+          month: "numeric",
+          day: "numeric",
+        });
         if (dayMap[doneKey]) dayMap[doneKey].completed++;
       }
     }
@@ -154,13 +166,19 @@ export async function loadAnalyticsAction(): Promise<{ ok: true; data: Analytics
 
     // --- Task completion rate ---
     const tasksCompleted7d = tasks7d.filter((t) => t.status === "DONE").length;
-    const tasksDue7d = dueCompleted7d.length + tasks7d.filter((t) => t.status !== "DONE" && t.status !== "ARCHIVED").length;
-    const taskCompletionRate7d = tasksDue7d > 0 ? Math.round((tasksCompleted7d / tasksDue7d) * 100) : 0;
+    const tasksDue7d =
+      dueCompleted7d.length +
+      tasks7d.filter((t) => t.status !== "DONE" && t.status !== "ARCHIVED").length;
+    const taskCompletionRate7d =
+      tasksDue7d > 0 ? Math.round((tasksCompleted7d / tasksDue7d) * 100) : 0;
 
     // --- Avg task duration ---
     const avgTaskDurationMin =
       allCompletedTasks.length > 0
-        ? Math.round(allCompletedTasks.reduce((s, t) => s + (t.estimatedMinutes ?? 0), 0) / allCompletedTasks.length)
+        ? Math.round(
+            allCompletedTasks.reduce((s, t) => s + (t.estimatedMinutes ?? 0), 0) /
+              allCompletedTasks.length,
+          )
         : null;
 
     // --- Habit streaks and rates ---

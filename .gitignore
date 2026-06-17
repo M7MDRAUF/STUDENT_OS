@@ -42,3 +42,17 @@ coverage
 # specific items
 .context/
 tsconfig.tsbuildinfo
+
+# Claude Code / AI agent local operating context (kept local, not published)
+docs/ai-context/
+ai-context/
+
+# Internal AI planning / alignment / PRD reports
+FULLSTACK_ALIGNMENT_REPORT.md
+StudentOS_AI_PRD_SDD.md
+
+# Optional generated Claude/AI packages
+studentos-claude-agents.zip
+studentos-claude-skills.zip
+studentos-claude-agents-17-30.zip
+studentos-claude-skills-17-30.zip

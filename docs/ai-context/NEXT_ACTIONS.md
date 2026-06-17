@@ -2,22 +2,18 @@
 
 ## Immediate Next Step
 
-**Manual browser validation & Release verification** — Validate the compiled production build paths on staging/local.
+**Verify the AI generation paths with a live provider.** Start Ollama
+(`ollama serve` + `ollama pull llama3.1`) or set a real `OPENAI_API_KEY` and
+switch the provider in Settings, then exercise Planner / Note-summarize /
+Flashcards / Quiz-gen / Weekly-report end-to-end. These are the only paths still
+marked **Needs Verification** in `FULLSTACK_ALIGNMENT_REPORT.md`.
 
 ---
 
 ## Recommended Next Actions (Ordered)
 
-1. **Manual browser QA** — verify golden paths:
-   - Sign in → dashboard loads with seeded data (productivity score, task list, habit stats)
-   - Tasks: create, filter, toggle complete, edit, delete
-   - Habits: 14-day grid renders, click to toggle
-   - Notes: create note, view note, trigger AI summarize (needs Ollama)
-   - Finance: transactions list, budget progress bars with new amber/red highlights, chart
-   - Planner: generate plan (needs Ollama with `llama3.1`)
-   - Settings: AI provider selector, custom OpenAI key DB storage persistence, test connection
-   - Mobile: resize to 375px, verify layout
-   - Dark mode: verify styling and contrast on all pages
+1. **Verify AI generation paths** (see above) — confirm each AI feature produces
+   valid output and that the weekly report renders all 6 markdown sections.
 
 2. **Playwright E2E tests** — add smoke tests for auth and task CRUD:
 
@@ -40,7 +36,7 @@
 
 ## Current Blockers
 
-None — all 13 bugs from `BUGS.md` are resolved.
+None. ALIGN-MED-1 is fixed; remaining items are enhancements/verification.
 
 ---
 
@@ -48,7 +44,6 @@ None — all 13 bugs from `BUGS.md` are resolved.
 
 | File                       | Reason                                   |
 | -------------------------- | ---------------------------------------- |
-| `prisma/schema.prisma`     | If adding `openaiApiKey` to UserSettings |
 | `tests/e2e/smoke.test.ts`  | New Playwright tests                     |
 | `.github/workflows/ci.yml` | New CI pipeline                          |
 

@@ -2,11 +2,13 @@
 
 ## Last Updated
 
-2026-06-02
+2026-06-17
 
 ## Current Milestone
 
-**M9 Complete** — Initial full build done. All modules implemented, quality gate passed.
+**M10** — Full-stack alignment remediation. Fixed the client-side OpenAI key
+exposure, added contract-layer regression tests, and resolved low-priority
+contract/UX findings from `FULLSTACK_ALIGNMENT_REPORT.md`. All static gates green.
 
 ---
 
@@ -28,7 +30,7 @@
 | Settings (AI provider, preferences)               | ✅ Implemented                |
 | AI Provider Layer (OpenAI/Ollama/Disabled)        | ✅ Implemented                |
 | Unified JSON extraction + repair retry            | ✅ Implemented                |
-| Unit tests (40 passing)                           | ✅ Implemented                |
+| Unit tests (63 passing)                           | ✅ Implemented                |
 | README + docs (SETUP, ARCHITECTURE, AI_PROVIDERS) | ✅ Implemented                |
 | AI context memory system                          | ✅ Implemented (this session) |
 
@@ -71,7 +73,7 @@ None.
 
 1. **bcryptjs Edge Runtime warning** — `npm run build` shows non-fatal warning about `bcryptjs` using Node.js APIs in Edge runtime. bcrypt runs in the Node `authorize()` callback, not middleware — non-fatal at runtime.
 
-2. **npm audit vulnerabilities** — 2 vulnerabilities remaining: `postcss <8.5.10` transitive via Next.js (moderate XSS), 1 critical in Next.js chain. Fixes require `--force` major-version upgrades — deferred.
+2. **npm audit vulnerabilities** — 13 advisories, all in the `next@14.2.21` chain (incl. transitive `postcss`). The only fix is `npm audit fix --force` → `next@16.2.9`, a two-major breaking upgrade — deferred (framework migration out of scope).
 
 3. **next-auth v5 beta stability** — Using `5.0.0-beta.31` (upgraded from `beta.25`). Stable v5 may have breaking changes.
 
@@ -94,6 +96,7 @@ None.
 | `lib/ai/factory.ts`          | AI provider factory                                  |
 | `lib/ai/json.ts`             | `generateValidatedJson` + JSON extraction            |
 | `lib/validations/index.ts`   | All Zod schemas                                      |
+| `lib/settings-dto.ts`        | Client-safe settings projection (omits `openaiApiKey`) |
 | `lib/utils.ts`               | `parseTags`, `stringifyTags`, `formatCurrency`, etc. |
 | `middleware.ts`              | Route protection                                     |
 | `app/(dashboard)/layout.tsx` | Auth-gated shell                                     |
@@ -103,6 +106,27 @@ None.
 ---
 
 ## Recent Changes
+
+### 2026-06-17 — Alignment remediation (FULLSTACK_ALIGNMENT_REPORT.md)
+
+- **ALIGN-MED-1 (Security, FIXED):** `getSettingsAction`/`updateSettingsAction` no
+  longer serialize `openaiApiKey`. New pure mapper `lib/settings-dto.ts` projects
+  `UserSettings` → client-safe `SettingsDto` (`hasCustomOpenAiKey: boolean`). The
+  Settings key field is now write-only with a "Clear" action. Verified live: the
+  secret is absent from server-rendered HTML after reload.
+- **ALIGN-MED-2 (Test Gap, PARTIAL):** added `tests/lib/settings-dto.test.ts` (5)
+  and `tests/lib/validations.test.ts` (12). Ownership/IDOR integration + Playwright
+  E2E remain deferred per `.claude/rules/testing.md` (DB+session/browser harness).
+- **ALIGN-LOW-2 (FIXED):** weekly report action now returns the canonical
+  server-built markdown (all 6 sections); client renders it directly (no rebuild drift).
+- **ALIGN-LOW-3 (FIXED):** note `course` is now editable in the note editor.
+- **ALIGN-LOW-4 (FIXED):** corrected the stale productivity-score weights comment.
+- **ALIGN-LOW-5 (DOCUMENTED):** `createFlashcardAction` retained as a ready, ownership-safe endpoint for a planned manual-create UI.
+- **ALIGN-LOW-6/7 (FIXED):** `completedAt` now stays consistent with task `status`
+  on create and update (DONE-on-create tasks are counted by windowed analytics).
+- Test suite 46 → 63 passing; lint/typecheck/build green.
+
+### Earlier (2026-06-02)
 
 - Successfully resolved all 13 findings from `BUGS.md` (5 High blockers, 6 Medium, 2 Low).
 - Added `openaiApiKey` to `UserSettings` database model, validation schema, server actions, settings UI form, and AI provider client initialization.

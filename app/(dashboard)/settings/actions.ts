@@ -4,17 +4,20 @@ import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/auth";
 import { SettingsUpdateSchema } from "@/lib/validations";
 import { createAiClientForUser } from "@/lib/ai/factory";
+import { toSettingsDto, type SettingsDto } from "@/lib/settings-dto";
 
-export async function getSettingsAction() {
+export async function getSettingsAction(): Promise<SettingsDto> {
   const userId = await requireUserId();
-  return prisma.userSettings.upsert({
+  const settings = await prisma.userSettings.upsert({
     where: { userId },
     create: { userId },
     update: {},
   });
+  // SECURITY: never serialize openaiApiKey to the client — return the DTO.
+  return toSettingsDto(settings);
 }
 
-export async function updateSettingsAction(input: unknown) {
+export async function updateSettingsAction(input: unknown): Promise<SettingsDto> {
   const userId = await requireUserId();
   // Fetch existing settings to merge partial updates for full schema validation
   const existing = await prisma.userSettings.upsert({
@@ -36,7 +39,8 @@ export async function updateSettingsAction(input: unknown) {
     data,
   });
   revalidatePath("/settings");
-  return settings;
+  // SECURITY: never serialize openaiApiKey back to the client.
+  return toSettingsDto(settings);
 }
 
 export async function testAiConnectionAction(): Promise<{ ok: boolean; message: string }> {

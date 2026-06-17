@@ -10,18 +10,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { updateSettingsAction, testAiConnectionAction } from "./actions";
+import type { SettingsDto } from "@/lib/settings-dto";
 
-type Settings = {
-  aiProvider: "OPENAI" | "OLLAMA" | "DISABLED";
-  openaiModel: string;
-  openaiApiKey?: string | null;
-  ollamaBaseUrl: string;
-  ollamaModel: string;
-  dailyPlanningStart: string;
-  dailyPlanningEnd: string;
-  breakEveryMinutes: number;
-  theme: "system" | "light" | "dark";
-};
+type Settings = SettingsDto;
 
 export function SettingsClient({
   initial,
@@ -43,6 +34,21 @@ export function SettingsClient({
     try {
       await updateSettingsAction(patch);
       toast.success("Settings saved.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // The OpenAI key is write-only: the secret is never sent to the client, so
+  // we only ever push a new value (or null to clear) and track presence locally.
+  async function saveApiKey(value: string) {
+    setSaving(true);
+    try {
+      await updateSettingsAction({ openaiApiKey: value || null });
+      setS((prev) => ({ ...prev, hasCustomOpenAiKey: Boolean(value) }));
+      toast.success(value ? "API key saved." : "API key cleared.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save.");
     } finally {
@@ -108,32 +114,54 @@ export function SettingsClient({
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="openaiApiKey">Custom OpenAI API Key</Label>
-                  <Input
-                    id="openaiApiKey"
-                    type="password"
-                    placeholder="sk-proj-..."
-                    defaultValue={s.openaiApiKey || ""}
-                    onBlur={(e) =>
-                      e.target.value !== (s.openaiApiKey || "") &&
-                      save({ openaiApiKey: e.target.value || null })
-                    }
-                  />
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="openaiApiKey"
+                      type="password"
+                      autoComplete="off"
+                      placeholder={
+                        s.hasCustomOpenAiKey ? "•••••••••••••• (key saved)" : "sk-proj-..."
+                      }
+                      onBlur={(e) => {
+                        const value = e.target.value;
+                        if (value) {
+                          void saveApiKey(value);
+                          e.target.value = "";
+                        }
+                      }}
+                    />
+                    {s.hasCustomOpenAiKey && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={saving}
+                        onClick={() => void saveApiKey("")}
+                      >
+                        Clear
+                      </Button>
+                    )}
+                  </div>
                   <p className="text-[11px] text-muted-foreground">
-                    Optional. Enter your personal OpenAI API Key to override the server default.
+                    Optional. Enter your personal OpenAI API Key to override the server default. For
+                    your security the saved key is never displayed again.
                   </p>
                 </div>
                 <div className="rounded-md border bg-muted/50 p-3 text-xs">
-                  {s.openaiApiKey ? (
+                  {s.hasCustomOpenAiKey ? (
                     <span className="flex items-center gap-2">
-                      <Check className="h-3 w-3 text-emerald-600" /> Custom API key set (will override server default).
+                      <Check className="h-3 w-3 text-emerald-600" /> Custom API key set (will
+                      override server default).
                     </span>
                   ) : hasOpenAiKey ? (
                     <span className="flex items-center gap-2">
-                      <Check className="h-3 w-3 text-emerald-600" /> API key detected in server environment.
+                      <Check className="h-3 w-3 text-emerald-600" /> API key detected in server
+                      environment.
                     </span>
                   ) : (
                     <span className="flex items-center gap-2">
-                      <X className="h-3 w-3 text-destructive" /> No API key set. Enter a custom key above or set <code>OPENAI_API_KEY</code> in `.env`.
+                      <X className="h-3 w-3 text-destructive" /> No API key set. Enter a custom key
+                      above or set <code>OPENAI_API_KEY</code> in `.env`.
                     </span>
                   )}
                 </div>

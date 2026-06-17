@@ -172,6 +172,8 @@ lib/
   db.ts                            — Prisma singleton
   utils.ts                         — cn, parseTags, stringifyTags, formatCurrency, isOverdue, relativeDay, clamp
   analytics.ts                     — computeProductivityScore, getDashboardData
+  settings-dto.ts                  — toSettingsDto: client-safe UserSettings projection (omits openaiApiKey)
+  rate-limit.ts                    — in-memory sliding-window limiter (signup/signin/AI)
   validations/
     index.ts                       — all Zod schemas (TaskCreate/Update, Note, Habit, Transaction, Budget, Settings, etc.)
   ai/
@@ -205,10 +207,15 @@ prisma/
 tests/
   lib/
     ai/
-      json.test.ts                 — 10 tests: extractJson variants
+      json.test.ts                 — 11 tests: extractJson variants
       schemas.test.ts              — 10 tests: Zod schema validation
-    utils.test.ts                  — 20 tests: parseTags, isOverdue, relativeDay, etc.
+    utils.test.ts                  — 21 tests: parseTags, isOverdue, relativeDay, etc.
+    analytics.test.ts              — 4 tests: productivity score / on-time / finance health
+    settings-dto.test.ts           — 5 tests: openaiApiKey never serialized to client
+    validations.test.ts            — 12 tests: enum/default/refine + IDOR-id contracts
 ```
+
+Total: 6 files, 63 tests.
 
 ---
 

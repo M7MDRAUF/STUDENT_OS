@@ -97,3 +97,13 @@
 - **Context**: Full-repository reads at session start are expensive. Project is complex with 30+ source files.
 - **Decision**: Maintain `docs/ai-context/` with 7 state files. `CLAUDE.md` and `AGENTS.md` as always-loaded entry points. Scoped rules in `.claude/rules/`, reusable commands in `.claude/commands/`.
 - **Consequences**: Requires discipline to keep context files updated at session end. Enables new agent sessions to orient quickly without full repo reads.
+
+---
+
+## ADR-011: Client-Safe Settings DTO (Never Serialize Secrets)
+
+- **Status**: Accepted
+- **Date**: 2026-06-17
+- **Context**: `getSettingsAction`/`updateSettingsAction` returned the full `UserSettings` row, including `openaiApiKey`, which was passed to the client `SettingsClient` and bound into a password field (ALIGN-MED-1 in `FULLSTACK_ALIGNMENT_REPORT.md`). Even though it is the user's own key, the secret should never cross the server→client boundary.
+- **Decision**: Introduce a pure mapper `lib/settings-dto.ts` (`toSettingsDto`) that projects `UserSettings` → a client-safe `SettingsDto`. The DTO omits `openaiApiKey` and exposes only `hasCustomOpenAiKey: boolean`. Both settings actions return the DTO. The key field in the UI is write-only (never pre-filled) with an explicit "Clear" action; saving sends a new value or `null`.
+- **Consequences**: The OpenAI key is never serialized to the client (verified live + unit test `tests/lib/settings-dto.test.ts`). The mapper is a pure function, so it is unit-testable without a DB/session. Any future client-exposed settings field must be added to `SettingsDto` deliberately.

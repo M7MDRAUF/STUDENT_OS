@@ -23,17 +23,13 @@ export function ReportsClient({ initialReports }: { initialReports: Report[] }) 
     const res = await generateWeeklyReportAction();
     setLoading(false);
     if (res.ok) {
-      const md =
-        `# Weekly Report (${res.data.weekStart.slice(0, 10)} - ${res.data.weekEnd.slice(0, 10)})\n\n` +
-        `${res.data.report.summary}\n\n` +
-        `## Wins\n${res.data.report.wins.map((w) => `- ${w}`).join("\n")}\n\n` +
-        `## Weak Spots\n${res.data.report.weakSpots.map((w) => `- ${w}`).join("\n")}\n\n` +
-        `## Recommendations\n${res.data.report.recommendations.map((w) => `- ${w}`).join("\n")}\n`;
+      // Use the canonical server-built markdown (all 6 sections), matching what
+      // is persisted and shown when the report is later re-loaded from the DB.
       const fresh: Report = {
         id: res.data.reportId,
         weekStart: new Date(res.data.weekStart),
         weekEnd: new Date(res.data.weekEnd),
-        markdown: md,
+        markdown: res.data.markdown,
       };
       setReports((p) => [fresh, ...p]);
       setActive(fresh);

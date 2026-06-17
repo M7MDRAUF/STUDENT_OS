@@ -47,6 +47,7 @@ function parseSummary(raw: string | null): Summary | null {
 export function NoteEditorClient({ note }: { note: Note }) {
   const router = useRouter();
   const [title, setTitle] = React.useState(note.title);
+  const [course, setCourse] = React.useState(note.course ?? "");
   const [tagsStr, setTagsStr] = React.useState(note.tags.join(", "));
   const [content, setContent] = React.useState(note.contentMarkdown);
   const [saving, setSaving] = React.useState(false);
@@ -65,6 +66,7 @@ export function NoteEditorClient({ note }: { note: Note }) {
     try {
       await updateNoteAction(note.id, {
         title,
+        course,
         contentMarkdown: content,
         tags: tagsStr
           .split(",")
@@ -182,10 +184,19 @@ export function NoteEditorClient({ note }: { note: Note }) {
       </div>
 
       {/* Meta */}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-3">
         <div className="space-y-2">
           <Label htmlFor="title">Title</Label>
           <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="course">Course</Label>
+          <Input
+            id="course"
+            value={course}
+            onChange={(e) => setCourse(e.target.value)}
+            placeholder="e.g. CS 101"
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="tags">Tags</Label>

@@ -7,6 +7,26 @@
 
 ---
 
+## 0. Remediation Status (updated 2026-06-17)
+
+A remediation pass addressed the findings below. Original report sections are
+left intact for traceability; this banner records the current status.
+
+| Finding | Severity | Status | Notes |
+| --- | --- | --- | --- |
+| **ALIGN-MED-1** — `openaiApiKey` serialized to client | Security | ✅ **Fixed** | New `lib/settings-dto.ts` (`toSettingsDto`) returns a client-safe `SettingsDto` (`hasCustomOpenAiKey`); both settings actions return it; key field is write-only with Clear. Verified live (secret absent from server-rendered HTML after reload) + unit test. |
+| **ALIGN-MED-2** — no contract-layer tests | Test Gap | ⚠️ **Partial** | Added `tests/lib/settings-dto.test.ts` (5) + `tests/lib/validations.test.ts` (12). Ownership/IDOR integration + Playwright E2E remain deferred per `.claude/rules/testing.md`. |
+| **ALIGN-LOW-2** — report markdown section drift | Contract | ✅ **Fixed** | Action returns canonical server-built markdown (6 sections); client renders it directly. |
+| **ALIGN-LOW-3** — note `course` not editable | UX Gap | ✅ **Fixed** | Course field added to the note editor; persists across reload (verified live). |
+| **ALIGN-LOW-4** — stale productivity-score comment | Doc | ✅ **Fixed** | Comment now matches the 20/20/25/20/15 weights incl. finance. |
+| **ALIGN-LOW-5** — orphan `createFlashcardAction` | Cleanup | ✅ **Documented** | Retained as a ready, ownership-safe endpoint for a planned manual-create UI (marker comment added). |
+| **ALIGN-LOW-6/7** — `completedAt` vs `status` | Contract | ✅ **Fixed** | `completedAt` synced on create/update (stamp on transition to DONE, preserve if already DONE, clear otherwise). |
+| **AI generation (5 features)** | Needs Verification | ⏳ **Still Needs Verification** | No provider reachable here (Ollama offline, no OpenAI key). Graceful-failure UI verified live. |
+
+**Gates after remediation:** lint ✅ · typecheck ✅ · tests ✅ **63** · build ✅ 18 routes · audit ⚠️ (pre-existing `next@14` chain, deferred) · format ⚠️ (pre-existing issues in untouched files).
+
+---
+
 ## 1. Executive Summary
 
 StudentOS AI is a **cleanly and consistently aligned** full-stack application. Across 12 functional modules, 13 server-action files, 16 Prisma models, and 12 client components, the frontend↔backend contracts match: request payloads match Zod schemas, response shapes match consumers, and every authenticated server action enforces `requireUserId()` + `userId`-scoped data access. All four quality gates pass (lint, typecheck, 46 tests, production build of 18 routes). Live browser QA of the non-AI golden paths passed end-to-end with **zero console errors**, including a verified data mutation (task toggle persisted across reload) and exact server-computed finance figures.

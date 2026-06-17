@@ -12,11 +12,12 @@ import {
 
 /**
  * Productivity score 0-100.
- * Weights:
- *   tasks completed       40%  (cap at 5/day average)
- *   on-time rate          20%  (completedAt <= dueDate)
- *   habit completion      25%  (avg over last N days)
- *   study time            15%  (estimatedMinutes of done tasks, cap 120 min/day)
+ * Weights (sum to 100):
+ *   task volume           20  (completed tasks/day, cap at 5/day average)
+ *   on-time rate          20  (DONE by dueDate, or still-open and not yet overdue)
+ *   habit completion      25  (logged completions / possible, over last N days)
+ *   study time            20  (estimatedMinutes of done tasks, cap 120 min/day)
+ *   finance health        15  (budget adherence this month; full marks if no budgets)
  */
 export async function computeProductivityScore(
   userId: string,
@@ -26,28 +27,30 @@ export async function computeProductivityScore(
   const since = startOfDay(new Date());
   since.setDate(since.getDate() - (days - 1));
 
-  const [doneTasks, dueTasksInWindow, habits, habitLogs, budgets, transactions] = await Promise.all([
-    prisma.task.findMany({
-      where: { userId, status: "DONE", completedAt: { gte: since } },
-      select: { completedAt: true, dueDate: true, estimatedMinutes: true },
-    }),
-    prisma.task.findMany({
-      where: { userId, dueDate: { gte: since } },
-      select: { status: true, completedAt: true, dueDate: true },
-    }),
-    preloaded?.habits
-      ? Promise.resolve(preloaded.habits)
-      : prisma.habit.findMany({ where: { userId }, select: { id: true } }),
-    prisma.habitLog.findMany({
-      where: { userId, date: { gte: since }, completed: true },
-      select: { habitId: true, date: true },
-    }),
-    prisma.budget.findMany({ where: { userId } }),
-    prisma.transaction.findMany({
-      where: { userId, date: { gte: startOfMonth(new Date()) }, type: "EXPENSE" },
-      select: { amount: true, category: true },
-    }),
-  ]);
+  const [doneTasks, dueTasksInWindow, habits, habitLogs, budgets, transactions] = await Promise.all(
+    [
+      prisma.task.findMany({
+        where: { userId, status: "DONE", completedAt: { gte: since } },
+        select: { completedAt: true, dueDate: true, estimatedMinutes: true },
+      }),
+      prisma.task.findMany({
+        where: { userId, dueDate: { gte: since } },
+        select: { status: true, completedAt: true, dueDate: true },
+      }),
+      preloaded?.habits
+        ? Promise.resolve(preloaded.habits)
+        : prisma.habit.findMany({ where: { userId }, select: { id: true } }),
+      prisma.habitLog.findMany({
+        where: { userId, date: { gte: since }, completed: true },
+        select: { habitId: true, date: true },
+      }),
+      prisma.budget.findMany({ where: { userId } }),
+      prisma.transaction.findMany({
+        where: { userId, date: { gte: startOfMonth(new Date()) }, type: "EXPENSE" },
+        select: { amount: true, category: true },
+      }),
+    ],
+  );
 
   // 1. Tasks completed & volume (20% of score)
   const tasksPerDay = doneTasks.length / days;

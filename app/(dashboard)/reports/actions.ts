@@ -17,10 +17,14 @@ export type ActionResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: { code: string; message: string } };
 
-export async function generateWeeklyReportAction(
-  weekStart?: string,
-): Promise<
-  ActionResult<{ reportId: string; weekStart: string; weekEnd: string; report: WeeklyReportOutput }>
+export async function generateWeeklyReportAction(weekStart?: string): Promise<
+  ActionResult<{
+    reportId: string;
+    weekStart: string;
+    weekEnd: string;
+    report: WeeklyReportOutput;
+    markdown: string;
+  }>
 > {
   const userId = await requireUserId();
   const limiter = rateLimit(`ai:${userId}`, { limit: 15, windowMs: 60000 });
@@ -175,6 +179,9 @@ export async function generateWeeklyReportAction(
         weekStart: start.toISOString(),
         weekEnd: end.toISOString(),
         report: data,
+        // Return the canonical server-built markdown so the client renders the
+        // same 6 sections that are persisted (no client-side rebuild drift).
+        markdown,
       },
     };
   } catch (err) {

@@ -40,6 +40,9 @@ export async function createTaskAction(input: unknown) {
       course: data.course || null,
       tags: stringifyTags(data.tags),
       energyLevel: data.energyLevel,
+      // Keep completedAt consistent so DONE-on-create tasks are counted by
+      // analytics that filter on completedAt windows.
+      completedAt: data.status === "DONE" ? new Date() : null,
     },
   });
   revalidatePath("/tasks");
@@ -51,6 +54,23 @@ export async function updateTaskAction(id: string, input: unknown) {
   IdSchema.parse(id);
   const userId = await requireUserId();
   const data = TaskUpdateSchema.parse(input);
+
+  // When status changes, keep completedAt in sync: stamp now on the transition
+  // to DONE, preserve an existing completion time if it was already DONE, and
+  // clear it when moving away from DONE.
+  let completedAtPatch: { completedAt: Date | null } | undefined;
+  if (data.status !== undefined) {
+    if (data.status === "DONE") {
+      const existing = await prisma.task.findFirst({
+        where: { id, userId },
+        select: { completedAt: true },
+      });
+      completedAtPatch = { completedAt: existing?.completedAt ?? new Date() };
+    } else {
+      completedAtPatch = { completedAt: null };
+    }
+  }
+
   // Ownership check via updateMany with userId
   const result = await prisma.task.updateMany({
     where: { id, userId },
@@ -58,6 +78,7 @@ export async function updateTaskAction(id: string, input: unknown) {
       ...(data.title !== undefined && { title: data.title }),
       ...(data.description !== undefined && { description: data.description || null }),
       ...(data.status !== undefined && { status: data.status }),
+      ...(completedAtPatch ?? {}),
       ...(data.priority !== undefined && { priority: data.priority }),
       ...(data.dueDate !== undefined && { dueDate: data.dueDate ?? null }),
       ...(data.estimatedMinutes !== undefined && {

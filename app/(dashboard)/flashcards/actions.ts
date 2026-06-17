@@ -56,6 +56,11 @@ export async function listFlashcardsAction(noteId: string | null) {
   });
 }
 
+/**
+ * Manual flashcard creation. Currently flashcards are produced by the AI
+ * generator (notes/ai-actions.ts); this action backs a planned "add card by
+ * hand" UI and is intentionally retained as a ready, ownership-safe endpoint.
+ */
 export async function createFlashcardAction(input: unknown) {
   const userId = await requireUserId();
   const data = FlashcardCreateSchema.parse(input);
